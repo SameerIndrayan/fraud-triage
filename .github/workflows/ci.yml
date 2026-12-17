@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e . --no-deps
+      # tests use only the committed extract, so they run offline
+      - name: tests (offline, committed extract)
+        run: pytest -q
+      - name: cache full dataset
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: openml-1597-parquet-v1
+      - name: fetch full dataset
+        run: python scripts/fetch_data.py
+      # second pass runs the tests marked full_data now that the real file is present
+      - name: full data tests
+        run: pytest -q -m full_data
+      - name: benchmark on full data
+        run: python -m fraud_triage.bench --data full
