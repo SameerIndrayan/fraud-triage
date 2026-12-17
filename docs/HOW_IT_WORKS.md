@@ -36,7 +36,7 @@ In production a model is trained on the past and used on the future. Shuffling r
 
 ## 5. Handling the imbalance
 
-XGBoost minimises log loss summed over rows. With 470 legit rows per fraud, the frauds barely move that sum. `scale_pos_weight` multiplies the loss of each fraud row by the legit-to-fraud ratio of the training part (170,522 / 360, about 474), so both classes carry about the same total weight. This changes the scale of the scores (they are no longer calibrated probabilities), which is one more reason not to trust the 0.5 cut-off.
+XGBoost minimises log loss summed over rows. With about 474 legit rows per fraud in the training part, the frauds barely move that sum. `scale_pos_weight` multiplies the loss of each fraud row by the legit-to-fraud ratio of the training part (170,522 / 360, about 474), so both classes carry about the same total weight. This changes the scale of the scores (they are no longer calibrated probabilities), which is one more reason not to trust the 0.5 cut-off.
 
 ## 6. Picking the threshold from money
 

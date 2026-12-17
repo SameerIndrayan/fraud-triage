@@ -15,7 +15,7 @@ def pos_weight(y) -> float:
     n_pos = int(y.sum())
     if n_pos == 0:
         raise ValueError("training data has no frauds")
-    return (len(y) - n_pos) / n_pos  # legit to fraud ratio, about 470 on the full train part
+    return (len(y) - n_pos) / n_pos  # legit to fraud ratio, about 474 on the full train part
 
 
 def make_xgboost(y_train, seed: int = 0) -> XGBClassifier:

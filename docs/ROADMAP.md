@@ -1,0 +1,31 @@
+# Roadmap
+
+The foundation (this release, 0.1.0) has the data fetch with count checks, a committed test extract, the time split, a class weighted XGBoost model, precision-recall measures, the cost curve and threshold chooser, a thin pipeline, the benchmark, a first Streamlit page and CI.
+
+The rest of docs/DESIGN.md is built one pull request per item, in this order:
+
+1. **Add logistic regression and random forest baselines on the same time split**. add make_logistic (StandardScaler + LogisticRegression with class_weight='balanced') and make_random_forest (class_weight='balanced_subsample') to models.py, and a registry so pipeline and bench loop over all three models with the same split and seed.
+2. **Add bootstrap 95 percent intervals for average precision and recall at precision**. evaluate.bootstrap_ci(y, score, metric, n=1000, seed) that resamples test rows with replacement (stratified so every resample has frauds) and returns the 2.5 and 97.5 percentiles.
+3. **Plot precision-recall curves for all models with the no-skill line**. a plots.py module with pr_curve_figure(models_scores, y) and cost_curve_figure(curve, chosen, default), used by both the app and a saved PNG in docs/img.
+4. **Measure and publish the three-model comparison on the full data**. run the benchmark on the real 284,807-row data and replace the README Results tables with per-model average precision (with bootstrap intervals), recall at 90 percent precision and precision at 80 percent recall, plus the exact command.
+5. **Study how stable the cost-optimal threshold is**. add cost.threshold_bootstrap that resamples validation rows and reports the spread of the cheapest threshold and of its test cost, and a cost.smoothed_best_threshold that minimises the mean bootstrap cost instead of the single-sample cost.
+6. **Add rolling time windows to check results across several periods**. split.rolling_windows(df, n_windows) that yields several train / validation / test triples moving forward in time, and a bench option that reports average precision and cost per window.
+7. **Add capacity.py for a fixed daily alert budget**. derive the day from Time (seconds / 86400), rank by model score within each day and take the top N; compare with a rule that reviews the N largest amounts. Report frauds and fraud dollars caught.
+8. **Measure fraud dollars caught at 50, 100 and 200 alerts per day on the real data**. add the capacity comparison to the benchmark for the test part and publish it in the README.
+9. **Add explain.py with SHAP TreeExplainer and a global summary**. explain.shap_values(model, X) using shap.TreeExplainer on the XGBoost model, plus a global mean absolute SHAP ranking and a summary plot saved to docs/img.
+10. **Add per-transaction SHAP waterfall for flagged cases**. explain.case_explanation(model, row, top_k) returning the top features pushing the score up and down, and a waterfall figure built with matplotlib (or shap.plots.waterfall). Include a fixed note that V1 to V28 are PCA components without business meaning.
+11. **Add an alert queue table with a SHAP chart for the selected case to the Streamlit page**. below the curves, list the test transactions flagged at the chosen threshold, sorted by score, with amount, score and label; selecting a row shows its SHAP waterfall.
+12. **Add the daily alert budget view to the Streamlit page**. a sidebar slider for alerts per day and headline metrics for fraud dollars caught by model ranking versus largest-amount rule, using capacity.py.
+13. **Save the trained model and scores so the app loads them instead of retraining**. pipeline writes a versioned artifact (model, scored validation and test frames, data checksum); the app loads it if present and its checksum matches, otherwise trains.
+14. **Improve the cost curve chart so the useful region is readable**. plot cost against number of alerts (log x) with the threshold as a secondary label, clip the y axis to the region around the minimum, and mark the 0.5 cut-off, the validation choice and the hindsight best.
+15. **Write a precision and recall write-up with the measured numbers**. docs/PRECISION_RECALL.md explaining precision, recall, average precision, the no-skill line and the cost trade-off, using only numbers from benchmark.json, with one worked example from the real test part.
+16. **Take a new screenshot and a short GIF of the finished Streamlit page**. extend scripts/screenshot.py to capture the full page and a short GIF (fee slider moved, alert selected, SHAP chart shown) with headless Chrome, committed under docs/img and embedded in the README.
+17. **Update the README architecture diagram for all modules**. redraw the mermaid diagram and module table to include capacity.py, explain.py, plots.py and the saved artifact, and add a sequence of what happens when the app loads.
+18. **Add the README CI badge and post the benchmark table to the CI job summary**. add the GitHub Actions status badge to the README and make the CI benchmark step append the markdown table to GITHUB_STEP_SUMMARY; cache pip and the dataset between runs.
+19. **Add CHANGELOG.md with version headings for the releases so far**. a CHANGELOG.md in Keep a Changelog style with a 0.1.0 heading for the foundation and an Unreleased section collecting the merged pull requests, plus a test that the package version appears as a heading.
+20. **Add What I learned and Next steps sections to the README**. two short README sections: what the project taught about imbalanced evaluation, cost-based thresholds and the limits of SHAP on PCA features (tied to measured results), and concrete next steps such as calibration, chargeback costs and drift checks.
+21. **Release v1.0.0**. rerun the full benchmark, refresh README numbers and images, bump the version to 1.0.0 in pyproject and the package, and add a 1.0.0 entry to CHANGELOG.md summarising the release.
+
+## Open question from the foundation benchmark
+
+The threshold picked on validation lost to the 0.5 cut-off on test at review fees of 5 and 20 (see README Results). Items 2, 5 and 6 are there to measure how much of that is noise from the 57 validation frauds and whether a smoothed choice does better. If it does not, the README will say so.

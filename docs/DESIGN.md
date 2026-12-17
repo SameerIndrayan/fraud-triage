@@ -14,7 +14,7 @@ Project type: forecasting-or-optimization-model
 ml-model-service; UI: single-page-visualization; stack: Python 3.11, pandas, scikit-learn, XGBoost, SHAP, Streamlit, Matplotlib, pytest, joblib
 
 ## Modules
-- data.py: downloads the dataset through fetch_openml once, caches it as parquet or CSV on disk, checks row count (284,807) and fraud count (492)
+- data.py: downloads the OpenML parquet file for dataset 1597 once, caches it on disk, checks row count (284,807) and fraud count (492). Changed from fetch_openml: OpenML marks Time as the row id attribute and fetch_openml drops row id columns, but the time split needs Time (see docs/DATA.md)
 - split.py: time-ordered split into train, validation and test by the Time column, with no shuffling and fraud counts reported per part
 - models.py: logistic regression baseline, random forest and XGBoost with class weighting (scale_pos_weight), same split for all
 - evaluate.py: PR-AUC, recall at fixed precision, precision at fixed recall, bootstrap confidence intervals, comparison with the 0.17 percent no-skill line

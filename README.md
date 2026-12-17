@@ -69,7 +69,7 @@ Full data, test part = last 20 percent of the timeline: 56,962 transactions, 75 
 | 5 | 0.1287 | 203 | 62/75 | 3383.09 | 3096.05 | 7729.26 | 2963.27 (0.9095) |
 | 20 | 0.9676 | 62 | 56/75 | 4874.54 | 4476.05 | 7729.26 | 3938.27 (0.9095) |
 
-Timings on an Apple M-series laptop (Darwin arm64, Python 3.11.16): fitting XGBoost on the 170,882 training rows took 2.27 s, scoring the 56,962 test rows took 0.009 s.
+Timings on a Mac (Darwin arm64, Python 3.11.16): fitting XGBoost on the 170,882 training rows took 2.27 s, scoring the 56,962 test rows took 0.009 s. Timings vary from run to run; these are from the run saved in reports/benchmark.json. The accuracy and cost numbers are the same on every run (fixed seed).
 
 What these numbers say, plainly:
 
