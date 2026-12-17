@@ -113,4 +113,44 @@ The threshold is chosen on validation and then frozen. Test is only used to repo
 
 ## 9. Reading the result honestly
 
-For XGBoost, every threshold in the bench table beats doing nothing on test (7,729.26 of fraud); for logistic regression the 0.5 cut-off does not (section 6). But for XGBoost the threshold chosen on validation beat 0.5 only at a fee of 2; at fees of 5 and 20 it cost more than 0.5. For the random forest it cost more than 0.5 at all three fees. Validation has only 57 frauds, and a handful of large frauds landing just above or below a cut-off can move its cost curve a lot. This is a real finding, not a bug: with so few positives, a single cost-optimal point is noisy. Planned fixes are in the roadmap (bootstrap spread of the cheapest threshold, smoothing the curve, choosing on a longer window).
+For XGBoost, every threshold in the bench table beats doing nothing on test (7,729.26 of fraud); for logistic regression the 0.5 cut-off does not (section 6). But for XGBoost the threshold chosen on validation beat 0.5 only at a fee of 2; at fees of 5 and 20 it cost more than 0.5. For the random forest it cost more than 0.5 at all three fees. Validation has only 57 frauds, and a handful of large frauds landing just above or below a cut-off can move its cost curve a lot. This is a real finding, not a bug: with so few positives, a single cost-optimal point is noisy. Section 10 measures how noisy and tries a smoothed choice.
+
+## 10. How stable is the cheapest threshold?
+
+### Measuring the spread
+
+`cost.threshold_bootstrap(y, score, amount, fee, n=1000, seed=0, test=...)` resamples the validation rows the same stratified way as section 7 (57 frauds drawn from the frauds, the legit rows from the legit rows), finds the cheapest threshold on each resample with the same tie rule as `best_threshold`, and applies each of those thresholds to test. If the threshold were a stable property of the model, almost every resample would pick about the same cut-off and the test costs would be close together.
+
+It does not need to rebuild 1,000 data sets: a resample is just a count of how many times each row was drawn, so the cost curve becomes a running sum of count x fraud amount and count x 1 over rows sorted by score. A test checks that this gives exactly the threshold `best_threshold` finds on the explicitly resampled rows.
+
+### Why "minimise the mean bootstrap cost" needs care
+
+The first idea is: for every threshold t, average its cost over the resamples, and pick the t with the lowest average. That does nothing. The cost at a fixed t is a sum over rows (missed amount of each fraud below t, plus a fee for each row above t). In a stratified resample every row is drawn once on average, so the average cost over resamples is the plain cost again, and the same t wins. A test enumerates all resamples of a 5-row case and shows the averages at 0.9 and 0.6 are exactly 45 and 40, the plain costs.
+
+What moves between resamples is which rows sit near the cut. So `cost.smoothed_best_threshold` fixes the number of alerts k instead of the score. In each resample it flags the top k rows (cutting at the k-th highest score of that resample), takes the cost, and averages over resamples. Rows above the cut being drawn twice or not at all push the k-th alert up or down the ranking, so a cheap point that depends on one fraud sitting exactly at the cut gets averaged with its neighbours. The chosen k is turned back into a threshold: the score of the k-th highest validation row. On a tie it keeps the smaller k (fewer alerts), like `best_threshold`. Fixing the alert count is also how a fraud team plans: they staff for a number of reviews, not for a score.
+
+### Hand example: a lucky outlier
+
+Five validation rows, fee 10 (in `tests/test_cost.py`):
+
+| score | 0.9 | 0.8 | 0.7 | 0.6 | 0.5 |
+|---|---|---|---|---|---|
+| fraud amount | 100 | legit | legit | 35 | legit |
+
+Plain costs for 0 to 5 alerts: 135, 45, 55, 65, 40, 50. The single-sample minimum is 4 alerts (40): it pays for two legit reviews to reach the 35 fraud, and only wins by 5. With 2 frauds and 3 legit rows there are 2 x 2 x 3 x 3 x 3 = 108 equally likely stratified resamples. Mean cost of 1 alert, worked out on paper:
+
+- both fraud draws are the 100 (1 in 4): the top row is 0.9 with two copies, cost 2 x 10 = 20
+- one 100 and one 35 (2 in 4): one copy at 0.9 flagged, 35 missed, cost 45
+- both are the 35 (1 in 4): the top alert is a legit row in most of the 27 legit draws and both 35s are missed. Over the 27 draws the costs add up to 2,230
+
+Mean = (27 x 20 + 54 x 45 + 2,230) / 108 = 5,200 / 108 = 48.15. The same enumeration gives 5,290 / 108 = 48.98 for 4 alerts. So on average 1 alert is cheaper, and the smoothed chooser picks the 0.9 threshold while `best_threshold` picks 0.6. The test checks both sums exactly, and that the Monte Carlo mean from `bootstrap_alert_cost` lands within 0.5 of the exact values.
+
+### Results on the full data
+
+From the same bench run as the README (1,000 resamples, seed 0):
+
+- **The choice jumps between a few dips.** For XGBoost at a fee of 2 the resample thresholds raise between 41 and 1,263 validation alerts (2.5 and 97.5 percentiles); the median resample picks the same 183-alert cut as the plain choice. At a fee of 20 the range is 30 to 47 alerts, but the test cost of those choices still runs from 4,874.54 to 6,701.50. A cost curve with several near-equal dips is exactly the case where 57 frauds cannot pick one reliably.
+- **The smoothed choice was cheaper on test in 3 of the 9 model and fee cases**: XGBoost at fee 5 (2,993.27 vs 3,383.09) and fee 20 (3,938.27 vs 4,874.54), and the random forest at fee 20 (3,821.01 vs 3,998.27). In all three it also beat the 0.5 cut-off, and for XGBoost at fee 20 it landed on the hindsight best (3,938.27). In the other 6 cases it cost more than the plain choice, by 5 to 135.
+- **It does not fix the random forest at fees 2 and 5.** Both choosers sit near a 0.026 cut-off (557 to 612 validation alerts), and on test that costs 3,293.89 to 4,844.89 against 2,768.27 to 2,963.27 at 0.5. Resampling the validation rows cannot see this, because the whole validation period favours the low cut-off. It is a change between periods, not noise inside one, and the rolling windows on the roadmap are the tool for that.
+
+Read with care: this is one test period with 75 frauds, so 3 large wins and 6 small losses do not prove the smoothed chooser is better. The pipeline, the cost table above it and the Streamlit page still use the plain single-sample choice; the bench reports the smoothed one next to it.

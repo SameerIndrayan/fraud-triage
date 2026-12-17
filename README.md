@@ -2,7 +2,7 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models, bootstrap intervals and precision-recall curves. The plan for the rest (daily alert budget, SHAP charts per case) is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves and a study of how stable the cost-optimal threshold is. The plan for the rest (daily alert budget, SHAP charts per case) is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
 
@@ -16,6 +16,7 @@ A fraud team can only review so many alerts, and only about 0.17 percent of tran
 2. Train three models on the same training part with the same seed, each weighted so the rare class is not ignored: logistic regression (standardised features, `class_weight='balanced'`), random forest (`class_weight='balanced_subsample'`) and XGBoost (`scale_pos_weight` = legit-to-fraud ratio of the training part). The two baselines show whether boosting is worth its extra complexity. `Time` is not used as a feature.
 3. Judge the ranking with precision-recall measures (average precision, recall at 90 percent precision, precision at 80 percent recall), compared with the no-skill line, which equals the fraud rate. Average precision and recall at 90 percent precision get a 95 percent interval from 1,000 bootstrap resamples of the test rows, drawn separately for frauds and legit rows so every resample has all 75 frauds.
 4. Put a price on each threshold: cost = sum of the amounts of frauds that were not flagged + review fee x number of alerts. The cheapest threshold is found on validation only, then applied unchanged to test and compared with the 0.5 cut-off and with flagging nothing.
+5. Measure how stable that choice is: resample the validation rows 1,000 times, let each resample pick its own cheapest threshold and apply each one to test. Next to the plain choice, report a smoothed choice: the number of alerts with the lowest mean cost over the resamples.
 
 How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). Data source and licence: [docs/DATA.md](docs/DATA.md).
 
@@ -28,7 +29,7 @@ flowchart LR
     B --> C[split.py<br/>time ordered 60/20/20]
     C --> D[models.py<br/>logistic, random forest, XGBoost]
     D --> E[evaluate.py<br/>average precision, recall at precision,<br/>bootstrap intervals]
-    D --> F[cost.py<br/>cost curve, cheapest threshold on validation]
+    D --> F[cost.py<br/>cost curve, cheapest threshold on validation,<br/>bootstrap spread and smoothed choice]
     E --> G[pipeline.py / bench.py<br/>test report, timings]
     F --> G
     E --> P[plots.py<br/>PR curves, cost curve]
@@ -43,10 +44,10 @@ flowchart LR
 | `src/fraud_triage/split.py` | time ordered train / validation / test split, tied timestamps stay in one part |
 | `src/fraud_triage/models.py` | class weighted logistic regression, random forest and XGBoost, and the registry the pipeline and bench loop over |
 | `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
-| `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule |
+| `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line, cost curve with the chosen and 0.5 cut-offs; used by the app and for `docs/img/pr_curves.png` |
-| `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, timings |
+| `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, timings |
 | `app/app.py` | Streamlit page |
 
 ## Results
@@ -108,7 +109,9 @@ What these numbers say, plainly:
 - The random forest has the highest average precision (0.806 vs 0.788 for XGBoost), but XGBoost catches more fraud at the strict end (recall 0.747 vs 0.733 at 90 percent precision). With 75 test frauds, one fraud is 0.013 of recall, so these gaps are one or two frauds. The bootstrap intervals are 0.16 to 0.21 wide for average precision and 0.23 to 0.32 wide for recall at 90 percent precision, far wider than the gaps between the forest and XGBoost, and they overlap almost completely. On this split boosting is not shown to be better than a forest. Even logistic regression's interval (0.638 to 0.850) overlaps both tree models. Overlapping intervals are not a formal test of the difference (that needs a paired bootstrap on the same resamples), but they show that one test period cannot rank these models with confidence.
 - Logistic regression is clearly behind on ranking, and its 0.5 cut-off is badly placed: balanced weighting pushes 1,518 test rows above 0.5, which costs 32,701 at a fee of 20, far more than flagging nothing. Picking the threshold from money fixes this (its validation choice is a score of about 0.99999, shown as 1.0000 in the bench table).
 - For XGBoost, any of the thresholds cuts the cost of doing nothing (7,729.26) by more than a third.
-- For XGBoost the threshold picked on validation beat the 0.5 cut-off only at a fee of 2. At fees of 5 and 20 it was worse on test than plain 0.5. For the random forest it was worse than 0.5 at all three fees (at a fee of 5: 4,709.89 vs 2,963.27, because the validation choice of 0.0265 raised 472 alerts on test). The validation part has only 57 frauds, so the cheapest point on its cost curve moves a lot from one period to the next. The gap between the validation choice and the hindsight best on test is the honest measure of this, and making the choice more stable is the next piece of work (see the roadmap).
+- For XGBoost the threshold picked on validation beat the 0.5 cut-off only at a fee of 2. At fees of 5 and 20 it was worse on test than plain 0.5. For the random forest it was worse than 0.5 at all three fees (at a fee of 5: 4,709.89 vs 2,963.27, because the validation choice of 0.0265 raised 472 alerts on test). The validation part has only 57 frauds, so the cheapest point on its cost curve moves a lot from one period to the next. The gap between the validation choice and the hindsight best on test is the honest measure of this.
+- The stability table shows it directly. For XGBoost at a fee of 2 the 1,000 resamples pick thresholds raising anywhere from 41 to 1,263 validation alerts (2.5 to 97.5 percentiles). At a fee of 20 the range is narrower (30 to 47 alerts) but the test cost of those choices still runs from 4,874.54 to 6,701.50.
+- The smoothed choice was cheaper on test than the plain choice in 3 of the 9 model and fee cases, and in those 3 it also beat 0.5: XGBoost at fee 5 (2,993.27 vs 3,383.09 plain, 3,096.05 at 0.5), XGBoost at fee 20 (3,938.27, the hindsight best, vs 4,874.54 plain) and the random forest at fee 20 (3,821.01 vs 3,998.27). In the other 6 it cost 5 to 135 more than the plain choice. It does not rescue the random forest at fees 2 and 5: both choosers stay near a 0.026 cut-off because the whole validation period favours it, which is a shift between periods that resampling one period cannot see. One test period with 75 frauds cannot settle which chooser is better, so the pipeline and the app keep the plain choice. Why the smoothing fixes the alert count rather than the score: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#10-how-stable-is-the-cheapest-threshold).
 
 The full output is saved in [reports/benchmark.json](reports/benchmark.json). CI runs the same benchmark on every push and pull request (it prints the tables but does not rewrite the README).
 
@@ -136,9 +139,9 @@ The screenshot was taken with `python scripts/screenshot.py http://localhost:850
 ## Limitations
 
 - `V1` to `V28` are anonymised PCA components. A model explanation can say which component pushed a score up, but not a business reason such as "new merchant".
-- Two days of data from 2013, one card issuer's customers in Europe. The test part has 75 frauds, so every number above has wide uncertainty. Intervals are given for average precision and recall at 90 percent precision; the cost numbers do not have intervals yet. The bootstrap resamples rows of one fixed test period, so it measures sampling noise within those hours, not drift to a later period.
+- Two days of data from 2013, one card issuer's customers in Europe. The test part has 75 frauds, so every number above has wide uncertainty. Intervals are given for average precision and recall at 90 percent precision; the cost numbers have no intervals, only the spread of the test cost over resampled validation choices. The bootstrap resamples rows of one fixed test period, so it measures sampling noise within those hours, not drift to a later period.
 - The cost model is simple: a flagged fraud is assumed to be fully stopped, a missed fraud costs its full amount, and every review costs the same fee. Chargeback fees, customer friction from false alarms and partial recovery are left out.
 - The currency of `Amount` is not stated by the dataset authors; it is shown as dollars only for readability.
 - The three models use fixed settings (no hyperparameter search), so the comparison is between reasonable defaults, not tuned models.
 - The Streamlit page draws the precision-recall curves of all three models, but its cost curve and headline costs are for XGBoost only. It trains the three models each time it starts (fit times are in Results) instead of loading saved ones.
-- The threshold chosen on validation was not stable at fees of 5 and 20 (see Results).
+- The threshold chosen on validation is not stable (see the stability table in Results). The smoothed choice helped in 3 of 9 cases on this one test period; it was not tested on other periods yet.
