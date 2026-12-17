@@ -21,7 +21,7 @@ Sort transactions by score, highest first. Each time you reach a fraud, write do
 
 Small example (it is a test in `tests/test_evaluate.py`): six transactions, frauds at ranks 1, 3 and 4. Precision at those ranks is 1/1, 2/3 and 3/4, so average precision = (1 + 0.667 + 0.75) / 3 = 0.806.
 
-A model that guesses at random gets average precision equal to the fraud rate, so on the test part the no-skill line is 0.0013. The XGBoost model gets 0.7882.
+A model that guesses at random gets average precision equal to the fraud rate, so on the test part the no-skill line is 0.0013. XGBoost gets 0.7882, the random forest 0.8062 and logistic regression 0.7451 (section 6 explains the three models).
 
 Two more numbers people ask for:
 
@@ -38,7 +38,27 @@ In production a model is trained on the past and used on the future. Shuffling r
 
 XGBoost minimises log loss summed over rows. With about 474 legit rows per fraud in the training part, the frauds barely move that sum. `scale_pos_weight` multiplies the loss of each fraud row by the legit-to-fraud ratio of the training part (170,522 / 360, about 474), so both classes carry about the same total weight. This changes the scale of the scores (they are no longer calibrated probabilities), which is one more reason not to trust the 0.5 cut-off.
 
-## 6. Picking the threshold from money
+## 6. Three models, same split
+
+One XGBoost number cannot tell you whether boosting is worth it, so `models.py` also builds two baselines, and `pipeline.py` and `bench.py` train all three on exactly the same training rows with the same seed:
+
+- **Logistic regression**: a straight-line score on the 29 features. The features are first standardised (mean 0, standard deviation 1) because `Amount` is in dollars while the `V` columns have their own scales, and the penalty that stops the weights from growing treats every weight the same. `class_weight='balanced'` gives each row the weight n / (2 x rows of its class). On the training part that is 170,882 / (2 x 360) = 237.3 for a fraud and 170,882 / (2 x 170,522) = 0.501 for a legit row. Their ratio is about 474, the same balance as XGBoost's `scale_pos_weight`.
+- **Random forest**: 300 decision trees, each grown on a bootstrap sample of the rows, and the score is the average vote. `class_weight='balanced_subsample'` recomputes the balanced weights inside each tree's own bootstrap sample, because the number of frauds drawn changes from tree to tree. Leaves must hold at least 5 rows, otherwise one heavily weighted fraud could sit alone in a leaf and the forest would memorise it.
+- **XGBoost**: trees built one after another, each fixing the errors of the ones before (section 5).
+
+Results on the test part:
+
+| model | average precision | recall at 90% precision | precision at 80% recall |
+|---|---|---|---|
+| logistic regression | 0.7451 | 0.6800 | 0.4918 |
+| random forest | 0.8062 | 0.7333 | 0.5042 |
+| XGBoost | 0.7882 | 0.7467 | 0.5310 |
+
+How to read this: the two tree models beat the straight line, which says the fraud pattern in the `V` columns is not purely linear. Between the forest and XGBoost the gaps are about one or two of the 75 test frauds (one fraud is 1/75 = 0.013 of recall), so on this split boosting is not clearly better. Bootstrap intervals will show how big that noise is.
+
+Weighting also moves the scores. With balanced weights, logistic regression puts 1,518 test rows above 0.5. At a fee of 20 those alerts cost 30,360 in review work alone, so the 0.5 cut-off costs 32,701, more than the 7,729 of flagging nothing. The money-based threshold in the next section does not have this problem because it never looks at 0.5.
+
+## 7. Picking the threshold from money
 
 For a threshold t, every transaction with score at or above t becomes an alert.
 
@@ -53,6 +73,6 @@ Hand example (it is a test in `tests/test_cost.py`): eight transactions with sco
 
 The threshold is chosen on validation and then frozen. Test is only used to report what that frozen choice would have cost. The "hindsight best on test" column is the cheapest threshold you could have picked if you had seen the test labels; nobody can do that in practice, it only shows how far off the validation choice was.
 
-## 7. Reading the result honestly
+## 8. Reading the result honestly
 
-On test, every threshold beats doing nothing (7,729.26 of fraud). But the threshold chosen on validation beat 0.5 only at a fee of 2; at fees of 5 and 20 it cost more than 0.5. Validation has only 57 frauds, and a handful of large frauds landing just above or below a cut-off can move its cost curve a lot. This is a real finding, not a bug: with so few positives, a single cost-optimal point is noisy. Planned fixes are in the roadmap (bootstrap intervals for the cost, smoothing the curve, choosing on a longer window).
+For XGBoost, every threshold in the bench table beats doing nothing on test (7,729.26 of fraud); for logistic regression the 0.5 cut-off does not (section 6). But for XGBoost the threshold chosen on validation beat 0.5 only at a fee of 2; at fees of 5 and 20 it cost more than 0.5. For the random forest it cost more than 0.5 at all three fees. Validation has only 57 frauds, and a handful of large frauds landing just above or below a cut-off can move its cost curve a lot. This is a real finding, not a bug: with so few positives, a single cost-optimal point is noisy. Planned fixes are in the roadmap (bootstrap intervals for the cost, smoothing the curve, choosing on a longer window).

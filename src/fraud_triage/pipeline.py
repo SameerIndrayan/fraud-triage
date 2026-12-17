@@ -1,4 +1,4 @@
-"""thin end to end run: split, train xgboost, pick thresholds on validation, check them on test"""
+"""thin end to end run: split, train every model in the registry, pick thresholds on validation, check them on test"""
 
 from __future__ import annotations
 
@@ -39,36 +39,53 @@ def fee_report(y_val, s_val, amt_val, y_test, s_test, amt_test, fee: float) -> d
     }
 
 
-def score_parts(df: pd.DataFrame, seed: int = 0):
-    """train on the early part, return the model and scored validation and test frames"""
-    sp = time_split(df)
-    model = models.fit(models.make_xgboost(sp.train["Class"], seed=seed), sp.train)
+def score_split(sp, name: str = "xgboost", seed: int = 0):
+    """train one model on the early part of a split, return it with scored validation and test frames"""
+    model = models.fit(models.build(name, sp.train["Class"], seed=seed), sp.train)
     val = sp.val.assign(score=models.score(model, sp.val))
     test = sp.test.assign(score=models.score(model, sp.test))
+    return model, val, test
+
+
+def score_parts(df: pd.DataFrame, seed: int = 0, name: str = "xgboost"):
+    """split by time and score one model, the app uses this with xgboost"""
+    sp = time_split(df)
+    model, val, test = score_split(sp, name, seed)
     return sp, model, val, test
 
 
-def run(df: pd.DataFrame, fees=FEES, seed: int = 0) -> tuple[dict, object, pd.DataFrame]:
-    sp, model, val, test = score_parts(df, seed)
-    s_val, s_test = val["score"].to_numpy(), test["score"].to_numpy()
-    y_val, y_test = val["Class"].to_numpy(), test["Class"].to_numpy()
-    a_val, a_test = val["Amount"].to_numpy(), test["Amount"].to_numpy()
-    results = {
-        "rows": len(df),
-        "frauds": int(df["Class"].sum()),
-        "split": sp.summary().to_dict(orient="records"),
-        "model": "xgboost",
+def model_report(name: str, val: pd.DataFrame, test: pd.DataFrame, fees=FEES) -> dict:
+    y_val, s_val, a_val = val["Class"].to_numpy(), val["score"].to_numpy(), val["Amount"].to_numpy()
+    y_test, s_test, a_test = test["Class"].to_numpy(), test["score"].to_numpy(), test["Amount"].to_numpy()
+    return {
+        "model": name,
         "test_metrics": evaluate.summary(y_test, s_test),
         "costs": [fee_report(y_val, s_val, a_val, y_test, s_test, a_test, f) for f in fees],
     }
-    scored = test[["Time", "Amount", "Class", "score"]]
-    return results, model, scored
 
 
-def save(results: dict, model, scored: pd.DataFrame, out: Path = REPORTS, tag: str = "full") -> None:
+def run(df: pd.DataFrame, fees=FEES, seed: int = 0, names=tuple(models.BUILDERS)) -> tuple[dict, dict, pd.DataFrame]:
+    sp = time_split(df)  # split once so every model sees exactly the same rows
+    fitted, reports = {}, []
+    scored = sp.test[["Time", "Amount", "Class"]].copy()
+    for name in names:
+        fitted[name], val, test = score_split(sp, name, seed)
+        reports.append(model_report(name, val, test, fees))
+        scored[f"score_{name}"] = test["score"].to_numpy()  # one score column per model
+    results = {
+        "rows": len(df),
+        "frauds": int(df["Class"].sum()),
+        "seed": seed,
+        "split": sp.summary().to_dict(orient="records"),
+        "models": reports,
+    }
+    return results, fitted, scored
+
+
+def save(results: dict, fitted: dict, scored: pd.DataFrame, out: Path = REPORTS, tag: str = "full") -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / f"results_{tag}.json").write_text(json.dumps(results, indent=2))
-    joblib.dump(model, out / f"model_{tag}.joblib")  # gitignored, rebuilt on each run
+    joblib.dump(fitted, out / f"models_{tag}.joblib")  # dict name -> fitted model, gitignored, rebuilt on each run
     scored.to_csv(out / f"test_scores_{tag}.csv.gz", index=False)
 
 
@@ -77,14 +94,15 @@ def main() -> None:
     ap.add_argument("--data", choices=["full", "extract"], default="full")
     args = ap.parse_args()
     df = data.load_full() if args.data == "full" else data.load_extract()
-    results, model, scored = run(df)
-    save(results, model, scored, tag=args.data)
-    m = results["test_metrics"]
-    print(f"test average precision {m['average_precision']:.4f} (no skill {m['no_skill']:.4f})")
-    for c in results["costs"]:
-        t = c["test_at_val_threshold"]
-        print(f"fee {c['fee']:>5.1f}: threshold {c['val_threshold']} -> test cost {t['total']:.2f}"
-              f" vs flag nothing {c['test_flag_nothing']['total']:.2f}")
+    results, fitted, scored = run(df)
+    save(results, fitted, scored, tag=args.data)
+    for r in results["models"]:
+        m = r["test_metrics"]
+        print(f"{r['model']}: test average precision {m['average_precision']:.4f} (no skill {m['no_skill']:.4f})")
+        for c in r["costs"]:
+            t = c["test_at_val_threshold"]
+            print(f"  fee {c['fee']:>5.1f}: threshold {c['val_threshold']} -> test cost {t['total']:.2f}"
+                  f" vs flag nothing {c['test_flag_nothing']['total']:.2f}")
 
 
 if __name__ == "__main__":
