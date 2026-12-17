@@ -54,11 +54,35 @@ Results on the test part:
 | random forest | 0.8062 | 0.7333 | 0.5042 |
 | XGBoost | 0.7882 | 0.7467 | 0.5310 |
 
-How to read this: the two tree models beat the straight line, which says the fraud pattern in the `V` columns is not purely linear. Between the forest and XGBoost the gaps are about one or two of the 75 test frauds (one fraud is 1/75 = 0.013 of recall), so on this split boosting is not clearly better. Bootstrap intervals will show how big that noise is.
+How to read this: the two tree models score higher than the straight line, which hints that the fraud pattern in the `V` columns is not purely linear. Between the forest and XGBoost the gaps are about one or two of the 75 test frauds (one fraud is 1/75 = 0.013 of recall), so on this split boosting is not clearly better. Section 7 puts a number on that noise.
 
-Weighting also moves the scores. With balanced weights, logistic regression puts 1,518 test rows above 0.5. At a fee of 20 those alerts cost 30,360 in review work alone, so the 0.5 cut-off costs 32,701, more than the 7,729 of flagging nothing. The money-based threshold in the next section does not have this problem because it never looks at 0.5.
+Weighting also moves the scores. With balanced weights, logistic regression puts 1,518 test rows above 0.5. At a fee of 20 those alerts cost 30,360 in review work alone, so the 0.5 cut-off costs 32,701, more than the 7,729 of flagging nothing. The money-based threshold in section 8 does not have this problem because it never looks at 0.5.
 
-## 7. Picking the threshold from money
+## 7. How sure are these numbers? Bootstrap intervals
+
+With 75 frauds in the test part, a few frauds ranked a little higher or lower would change average precision noticeably. The bootstrap estimates how much, without new data:
+
+1. Make a new test set of the same size by drawing rows from the real test part at random, with replacement (some rows appear twice, some not at all).
+2. Compute the metric on it.
+3. Repeat 1,000 times. The 2.5th and 97.5th percentiles of the 1,000 values are the 95 percent interval.
+
+The draw is stratified: the 75 frauds are drawn from the frauds and the 56,887 legit rows from the legit rows. A plain draw would give some resamples 65 frauds and others 85, and with an extreme draw of almost none the metric would be meaningless. Keeping the count fixed also matches how the test part was made: its fraud count is a fact of the period, not the thing we are unsure about.
+
+`evaluate.bootstrap_ci(y, score, metric, n=1000, seed=0)` does this. The percentile uses numpy's default linear interpolation: with 40 resamples the 25th percentile sits at position 0.25 x 39 = 9.75 in the sorted list, so it is the value at index 9 plus 0.75 of the step to index 10. A test in `tests/test_evaluate.py` builds a case with two frauds scored 0 and 1, counts the resample values for seed 7 (ten 0s, eighteen 0.5s, twelve 1s) and checks this by hand: 0 + 0.75 x 0.5 = 0.375. Another test checks that a perfect ranker (every fraud above every legit row) gets the interval [1, 1], since every resample is still perfectly ranked.
+
+Results on the test part, 1,000 resamples, seed 0:
+
+| model | average precision | 95% interval | recall at 90% precision | 95% interval |
+|---|---|---|---|---|
+| logistic regression | 0.7451 | 0.638 to 0.850 | 0.6800 | 0.560 to 0.787 |
+| random forest | 0.8062 | 0.722 to 0.884 | 0.7333 | 0.613 to 0.840 |
+| XGBoost | 0.7882 | 0.699 to 0.869 | 0.7467 | 0.520 to 0.840 |
+
+The average precision intervals are 0.16 to 0.21 wide and all three overlap. The gap between the forest and XGBoost (0.018) is small next to that width, so this test period cannot say which of the two is better. Recall at 90 percent precision is even noisier because it depends on where a single cut-off falls: XGBoost's interval runs from 0.52 to 0.84, that is from 39 to 63 of 75 frauds.
+
+Two limits: overlapping intervals are not a formal test of a difference (a paired bootstrap, where both models are scored on the same resamples, would be), and the bootstrap only resamples rows from these same hours, so it says nothing about how the models would do next month.
+
+## 8. Picking the threshold from money
 
 For a threshold t, every transaction with score at or above t becomes an alert.
 
@@ -73,6 +97,6 @@ Hand example (it is a test in `tests/test_cost.py`): eight transactions with sco
 
 The threshold is chosen on validation and then frozen. Test is only used to report what that frozen choice would have cost. The "hindsight best on test" column is the cheapest threshold you could have picked if you had seen the test labels; nobody can do that in practice, it only shows how far off the validation choice was.
 
-## 8. Reading the result honestly
+## 9. Reading the result honestly
 
-For XGBoost, every threshold in the bench table beats doing nothing on test (7,729.26 of fraud); for logistic regression the 0.5 cut-off does not (section 6). But for XGBoost the threshold chosen on validation beat 0.5 only at a fee of 2; at fees of 5 and 20 it cost more than 0.5. For the random forest it cost more than 0.5 at all three fees. Validation has only 57 frauds, and a handful of large frauds landing just above or below a cut-off can move its cost curve a lot. This is a real finding, not a bug: with so few positives, a single cost-optimal point is noisy. Planned fixes are in the roadmap (bootstrap intervals for the cost, smoothing the curve, choosing on a longer window).
+For XGBoost, every threshold in the bench table beats doing nothing on test (7,729.26 of fraud); for logistic regression the 0.5 cut-off does not (section 6). But for XGBoost the threshold chosen on validation beat 0.5 only at a fee of 2; at fees of 5 and 20 it cost more than 0.5. For the random forest it cost more than 0.5 at all three fees. Validation has only 57 frauds, and a handful of large frauds landing just above or below a cut-off can move its cost curve a lot. This is a real finding, not a bug: with so few positives, a single cost-optimal point is noisy. Planned fixes are in the roadmap (bootstrap spread of the cheapest threshold, smoothing the curve, choosing on a longer window).

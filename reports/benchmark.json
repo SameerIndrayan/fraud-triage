@@ -2,6 +2,7 @@
   "source": "full",
   "rows": 284807,
   "seed": 0,
+  "bootstrap_resamples": 1000,
   "split": [
     {
       "part": "train",
@@ -36,6 +37,16 @@
         "no_skill": 0.001316667251852112,
         "recall_at_p90": 0.68,
         "precision_at_r80": 0.4918032786885246
+      },
+      "test_intervals_95": {
+        "average_precision": [
+          0.6376031682211525,
+          0.8501757390524038
+        ],
+        "recall_at_p90": [
+          0.56,
+          0.7866666666666666
+        ]
       },
       "costs": [
         {
@@ -172,10 +183,10 @@
         }
       ],
       "timing_seconds": {
-        "fit": 0.282,
-        "score_test": 0.0033
+        "fit": 0.275,
+        "score_test": 0.0025
       },
-      "score_rows_per_second": 17265136
+      "score_rows_per_second": 22854506
     },
     {
       "model": "random_forest",
@@ -184,6 +195,16 @@
         "no_skill": 0.001316667251852112,
         "recall_at_p90": 0.7333333333333333,
         "precision_at_r80": 0.5042016806722689
+      },
+      "test_intervals_95": {
+        "average_precision": [
+          0.7222224819826246,
+          0.8836386750292183
+        ],
+        "recall_at_p90": [
+          0.6133333333333333,
+          0.84
+        ]
       },
       "costs": [
         {
@@ -320,10 +341,10 @@
         }
       ],
       "timing_seconds": {
-        "fit": 5.862,
-        "score_test": 0.0442
+        "fit": 6.048,
+        "score_test": 0.0489
       },
-      "score_rows_per_second": 1288824
+      "score_rows_per_second": 1165436
     },
     {
       "model": "xgboost",
@@ -332,6 +353,16 @@
         "no_skill": 0.001316667251852112,
         "recall_at_p90": 0.7466666666666667,
         "precision_at_r80": 0.5309734513274337
+      },
+      "test_intervals_95": {
+        "average_precision": [
+          0.6991204353092193,
+          0.8694663724214389
+        ],
+        "recall_at_p90": [
+          0.52,
+          0.84
+        ]
       },
       "costs": [
         {
@@ -468,15 +499,15 @@
         }
       ],
       "timing_seconds": {
-        "fit": 0.805,
-        "score_test": 0.0076
+        "fit": 1.459,
+        "score_test": 0.0116
       },
-      "score_rows_per_second": 7459625
+      "score_rows_per_second": 4907679
     }
   ],
   "timing_seconds": {
-    "load": 0.113,
-    "cost_curve_test": 0.0041
+    "load": 0.116,
+    "cost_curve_test": 0.0037
   },
   "machine": "Darwin arm64, python 3.11.16"
 }
