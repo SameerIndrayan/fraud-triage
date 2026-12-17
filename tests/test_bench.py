@@ -1,3 +1,5 @@
+import pytest
+
 from fraud_triage import bench
 
 
@@ -7,7 +9,7 @@ def test_bench_on_extract_reports_every_model_fee_and_timing():
     assert [r["model"] for r in b["models"]] == ["logistic", "random_forest", "xgboost"]
     for r in b["models"]:
         assert [c["fee"] for c in r["costs"]] == [2.0, 5.0, 20.0]
-        assert set(r["timing_seconds"]) == {"fit", "score_test"}
+        assert set(r["timing_seconds"]) == {"fit", "score_test", "bootstrap"}
         for k in ("average_precision", "recall_at_p90"):
             lo, hi = r["test_intervals_95"][k]
             assert lo <= r["test_metrics"][k] <= hi  # point value sits inside its own interval here
@@ -29,3 +31,50 @@ def test_markdown_has_one_metrics_row_per_model():
 def test_threshold_label():
     assert bench._thr(None) == "flag nothing"
     assert bench._thr(0.123456) == "0.1235"
+
+
+def _cost(thr, alerts, caught, total):
+    return {"threshold": thr, "alerts": alerts, "caught_frauds": caught, "total": total}
+
+
+def _tiny():
+    # hand made benchmark dict, two models and one fee, numbers picked so the rounding is easy to check by eye
+    nothing = _cost(None, 0, 0, 1234.5)
+    costs = [{"fee": 2.0, "val_threshold": 0.12345, "test_at_val_threshold": _cost(0.12345, 10, 3, 400.0),
+              "test_at_default_05": _cost(0.5, 4, 2, 600.25), "test_flag_nothing": nothing,
+              "test_hindsight_best": _cost(0.9, 3, 3, 6.0)}]
+    row = lambda name, ap: {  # noqa: E731
+        "model": name,
+        "test_metrics": {"average_precision": ap, "no_skill": 0.00125, "recall_at_p90": 0.75, "precision_at_r80": 0.5},
+        "test_intervals_95": {"average_precision": [0.61, 0.8888], "recall_at_p90": [0.5, 1.0]},
+        "costs": costs,
+        "timing_seconds": {"fit": 1.5, "score_test": 0.0123, "bootstrap": 9.96},
+    }
+    return {
+        "seed": 0, "bootstrap_resamples": 1000, "machine": "Linux x86_64, python 3.11.0",
+        "split": [{"part": "train", "rows": 12000}, {"part": "val", "rows": 4000},
+                  {"part": "test", "rows": 4000, "frauds": 4}],
+        "models": [row("logistic", 0.70004), row("xgboost", 0.81236)],
+    }
+
+
+def test_readme_results_hand_checked():
+    lines = bench.readme_results(_tiny()).splitlines()
+    assert lines[0] == ("Full data, test part = last 20 percent of the timeline: 4,000 transactions, 4 frauds, "
+                        "1,234.50 in fraud amount.")
+    assert lines[4] == "| logistic regression | 0.7000 | 0.610 to 0.889 | 0.0013 | 0.7500 | 0.500 to 1.000 | 0.5000 |"
+    assert lines[5].startswith("| XGBoost | 0.8124 |")  # 0.81236 rounds up at the fourth place
+    assert "over 1,000 stratified bootstrap resamples of the test rows (seed 0)" in lines[7]
+    assert lines[13] == "| 2 | 0.1235 | 10 | 3/4 | 400.00 | 600.25 | 1234.50 | 6.00 (0.9000) |"
+    assert lines[-1] == ("Timings from the same run (Linux x86_64, python 3.11.0), fitting on the 12,000 training rows: "
+                         "logistic regression 1.50 s, XGBoost 1.50 s. Scoring the 4,000 test rows took 0.0123 s, "
+                         "0.0123 s. The 1,000 bootstrap resamples took 10.0 s, 10.0 s.")
+
+
+def test_replace_block_keeps_text_outside_markers():
+    text = f"intro\n{bench.START}\nold table\n{bench.END}\noutro\n"
+    new = bench.replace_block(text, "new table")
+    assert new == f"intro\n{bench.START}\nnew table\n{bench.END}\noutro\n"
+    assert bench.readme_block(new) == "new table"
+    with pytest.raises(ValueError):
+        bench.replace_block("no markers here", "x")

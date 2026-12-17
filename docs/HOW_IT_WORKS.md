@@ -1,6 +1,6 @@
 # How it works
 
-This walks through the project the way you would explain it in a data science class. Numbers quoted here come from `python -m fraud_triage.bench --data full` (saved in `reports/benchmark.json`).
+This walks through the project the way you would explain it in a data science class. Numbers quoted here come from `python -m fraud_triage.bench --data full --save --readme`, one run that writes `reports/benchmark.json` and the README Results tables together. A test (`tests/test_readme_results.py`) rebuilds the README tables from the json and fails if a single number differs, so nobody can edit a result by hand without it being caught.
 
 ## 1. The data
 

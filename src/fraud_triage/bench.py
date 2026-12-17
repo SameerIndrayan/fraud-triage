@@ -11,6 +11,10 @@ from fraud_triage import cost, data, evaluate, models
 from fraud_triage.pipeline import FEES, REPORTS, fee_report
 from fraud_triage.split import time_split
 
+README = data.REPO_ROOT / "README.md"
+START, END = "<!-- bench results start -->", "<!-- bench results end -->"  # readme block that readme_results owns
+LABELS = {"logistic": "logistic regression", "random_forest": "random forest", "xgboost": "XGBoost"}
+
 
 def _timed(fn, *args):
     t0 = time.perf_counter()
@@ -28,12 +32,13 @@ def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boo
         model, t_fit = _timed(models.fit, models.build(name, sp.train["Class"], seed=seed), sp.train)
         s_val = models.score(model, sp.val)
         s_test, t_score = _timed(models.score, model, sp.test)
+        ci, t_boot = _timed(evaluate.intervals, y_test, s_test, n_boot, seed)  # stratified bootstrap of test rows
         results.append({
             "model": name,
             "test_metrics": evaluate.summary(y_test, s_test),
-            "test_intervals_95": evaluate.intervals(y_test, s_test, n=n_boot, seed=seed),  # stratified bootstrap of test rows
+            "test_intervals_95": ci,
             "costs": [fee_report(y_val, s_val, a_val, y_test, s_test, a_test, f) for f in FEES],
-            "timing_seconds": {"fit": round(t_fit, 3), "score_test": round(t_score, 4)},
+            "timing_seconds": {"fit": round(t_fit, 3), "score_test": round(t_score, 4), "bootstrap": round(t_boot, 2)},
             "score_rows_per_second": round(len(sp.test) / t_score),
         })
     _, t_curve = _timed(cost.cost_curve, y_test, s_test, a_test, 5.0)  # curve cost does not depend on the model
@@ -100,16 +105,85 @@ def to_markdown(b: dict) -> str:
     return "\n".join(lines)
 
 
+def _money(x: float) -> str:
+    return f"{x:,.2f}"
+
+
+def readme_results(b: dict, cost_model: str = "xgboost") -> str:
+    """the readme results tables, built only from a saved benchmark dict so the two cannot drift"""
+    test, train = b["split"][2], b["split"][0]
+    nothing = b["models"][0]["costs"][0]["test_flag_nothing"]["total"]  # flagging nothing misses every fraud amount
+    lines = [
+        f"Full data, test part = last 20 percent of the timeline: {test['rows']:,} transactions, "
+        f"{test['frauds']} frauds, {_money(nothing)} in fraud amount.",
+        "",
+        "| model (test part) | average precision (PR-AUC) | 95% interval | no-skill | recall at 90% precision "
+        "| 95% interval | precision at 80% recall |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for r in b["models"]:
+        m, ci = r["test_metrics"], r["test_intervals_95"]
+        lines.append(
+            f"| {LABELS.get(r['model'], r['model'])} | {m['average_precision']:.4f} | {_ci(ci['average_precision'])} "
+            f"| {m['no_skill']:.4f} | {m['recall_at_p90']:.4f} | {_ci(ci['recall_at_p90'])} "
+            f"| {m['precision_at_r80']:.4f} |"
+        )
+    lines += [
+        "",
+        f"Intervals: 2.5 and 97.5 percentiles over {b['bootstrap_resamples']:,} stratified bootstrap resamples "
+        f"of the test rows (seed {b['seed']}).",
+        "",
+        f"Costs with the {LABELS.get(cost_model, cost_model)} scores (the bench prints the same table for the other models):",
+        "",
+        "| review fee | threshold (chosen on val) | test alerts | frauds caught | test cost at chosen | cost at 0.5 "
+        "| cost flagging nothing | hindsight best on test (threshold) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for c in next(r for r in b["models"] if r["model"] == cost_model)["costs"]:
+        t, d, n, h = (c["test_at_val_threshold"], c["test_at_default_05"], c["test_flag_nothing"],
+                      c["test_hindsight_best"])
+        lines.append(
+            f"| {c['fee']:.0f} | {_thr(c['val_threshold'])} | {t['alerts']} | {t['caught_frauds']}/{test['frauds']} "
+            f"| {t['total']:.2f} | {d['total']:.2f} | {n['total']:.2f} | {h['total']:.2f} ({_thr(h['threshold'])}) |"
+        )
+    names = [LABELS.get(r["model"], r["model"]) for r in b["models"]]
+    fit = ", ".join(f"{n} {r['timing_seconds']['fit']:.2f} s" for n, r in zip(names, b["models"]))
+    score = ", ".join(f"{r['timing_seconds']['score_test']} s" for r in b["models"])
+    boot = ", ".join(f"{r['timing_seconds']['bootstrap']:.1f} s" for r in b["models"])
+    lines += [
+        "",
+        f"Timings from the same run ({b['machine']}), fitting on the {train['rows']:,} training rows: {fit}. "
+        f"Scoring the {test['rows']:,} test rows took {score}. "
+        f"The {b['bootstrap_resamples']:,} bootstrap resamples took {boot}.",
+    ]
+    return "\n".join(lines)
+
+
+def replace_block(text: str, block: str) -> str:
+    i, j = text.index(START), text.index(END)  # value error if the markers are missing
+    return text[: i + len(START)] + "\n" + block + "\n" + text[j:]
+
+
+def readme_block(text: str) -> str:
+    return text[text.index(START) + len(START): text.index(END)].strip("\n")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", choices=["full", "extract"], default="full")
     ap.add_argument("--n-boot", type=int, default=1000, help="bootstrap resamples for the 95%% intervals")
     ap.add_argument("--save", action="store_true", help="write reports/benchmark.json")
+    ap.add_argument("--readme", action="store_true", help="rewrite the readme results block from this run")
     args = ap.parse_args()
+    if args.readme and args.data != "full":
+        ap.error("--readme only makes sense with --data full")  # readme quotes the full data run
     b = run(args.data, n_boot=args.n_boot)
     if args.save:
         REPORTS.mkdir(exist_ok=True)
         (REPORTS / "benchmark.json").write_text(json.dumps(b, indent=2, default=float))
+    if args.readme:
+        b = json.loads(json.dumps(b, default=float))  # same values the saved file holds
+        README.write_text(replace_block(README.read_text(), readme_results(b)))
     print(to_markdown(b))
 
 

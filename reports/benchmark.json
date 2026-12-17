@@ -183,10 +183,11 @@
         }
       ],
       "timing_seconds": {
-        "fit": 0.275,
-        "score_test": 0.0025
+        "fit": 0.284,
+        "score_test": 0.0029,
+        "bootstrap": 10.77
       },
-      "score_rows_per_second": 22854506
+      "score_rows_per_second": 19931878
     },
     {
       "model": "random_forest",
@@ -341,10 +342,11 @@
         }
       ],
       "timing_seconds": {
-        "fit": 6.048,
-        "score_test": 0.0489
+        "fit": 6.091,
+        "score_test": 0.0472,
+        "bootstrap": 4.86
       },
-      "score_rows_per_second": 1165436
+      "score_rows_per_second": 1206290
     },
     {
       "model": "xgboost",
@@ -499,15 +501,16 @@
         }
       ],
       "timing_seconds": {
-        "fit": 1.459,
-        "score_test": 0.0116
+        "fit": 2.525,
+        "score_test": 0.0135,
+        "bootstrap": 10.04
       },
-      "score_rows_per_second": 4907679
+      "score_rows_per_second": 4230166
     }
   ],
   "timing_seconds": {
-    "load": 0.116,
-    "cost_curve_test": 0.0037
+    "load": 0.12,
+    "cost_curve_test": 0.0038
   },
   "machine": "Darwin arm64, python 3.11.16"
 }
