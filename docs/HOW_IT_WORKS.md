@@ -370,3 +370,31 @@ The label column is there to judge the model on past data. A live queue would no
 XGBoost with `subsample=0.8` and `colsample_bytree=0.8` draws which rows and columns each tree sees from a random generator. Seed 0 fixes the generator, but the draws go through the C++ standard library, and the macOS and Linux builds use different ones, so the same seed gives a different model. On the Linux CI runner a fresh fit picked 0.0974 at $2 (226 alerts, 63 frauds) and 0.977 at $5 and $20 (60 alerts, 55 frauds), not the numbers above. Neither fit is wrong, they are two draws, which is one more reason to read the queue numbers as one example and not as a property of XGBoost.
 
 So the fit behind the README is saved with `model.save_model` as `reports/xgboost_full.json` (`python scripts/save_model.py`). That file holds the trees themselves, and scoring with fixed trees is just adding up leaf values, so it gives the same scores on any machine. The page and the full data tests load it. A full data test checks that it picks the same validation thresholds and has the same test alerts, frauds caught and cost at all three fees as `reports/benchmark.json`.
+
+## 16. The daily alert budget in the app
+
+Section 12 compared the two review rules at three fixed budgets in the benchmark. The page turns the budget into a slider (10 to 1,000 reviews a day) so a team lead can ask "what does one more analyst buy". For the chosen N the page calls `capacity.compare(test, N)` on the XGBoost test scores and shows three numbers: fraud dollars caught by the model rule, fraud dollars caught by the amount rule, and the total fraud amount of the test part. The first number also shows the gap to the second. The fee slider and the threshold do not enter: a fixed staff reviews N cases whatever each review costs.
+
+### Hand example: moving the slider on the toy table
+
+Same eight transactions as section 12 (440 dollars of fraud over two days). Moving N from 1 to 4 (`test_toy_budget_sweep_by_hand`):
+
+| N per day | model rule picks | model caught | amount rule picks | amount caught |
+|---|---|---|---|---|
+| 1 | row 0 (fraud 20), row 6 (legit) | 20 | 900, 400 (both legit) | 0 |
+| 2 | adds row 1 (fraud 300) and row 4 (fraud 50) | 370 | adds 500 (legit) and 70 (fraud) | 70 |
+| 3 | adds row 2 (legit) and row 5 (fraud 70) | 440 | adds 300 (fraud) and 50 (fraud) | 420 |
+| 4 | every row | 440 | every row | 440 |
+
+Two things hold for any data and the app test checks both while it moves the slider:
+
+- Neither number can pass the total fraud amount, since a fraud can only be caught once.
+- Neither number can go down as N grows. The top N of a day are always inside the top N + 10 of that day, so a bigger budget reviews everything the smaller one did plus more.
+
+### On the full data
+
+At the default 100 a day the model rule catches 58 of 75 frauds, $5,093.21 of $7,729.26 (65.9 percent), and the amount rule catches nothing. The amount rule first catches a fraud at 220 a day, when the budget reaches the $1,504.93 fraud. At 1,000 a day the model is at $6,013.67 (77.8 percent) and the amount rule at $3,598.19 (46.6 percent). Between 500 and 1,000 the model adds a single $3.14 fraud: the frauds it ranks low stay out of reach of any queue size on the slider. The full table is in the README.
+
+The 10 highest scores are all frauds but add up to only $144.37, because the model is most certain about tiny frauds (section 14). Counting frauds caught would make the model look better at small budgets than counting dollars does, which is why the page shows dollars.
+
+The usual caveat applies: the test part is the last 7.7 hours of day 1, so "per day" here means per 7.7 hours.
