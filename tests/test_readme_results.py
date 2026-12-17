@@ -76,3 +76,29 @@ def test_cost_table_values_match_benchmark(saved, block):
 def test_readme_shows_the_exact_command(block):
     text = bench.README.read_text()
     assert "python -m fraud_triage.bench --data full --save --readme" in text
+
+
+def _thr_cell(cell):
+    return None if cell == "flag nothing" else float(cell)
+
+
+def test_threshold_study_table_values_match_benchmark(saved, block):
+    rows = _rows(block, "| model | review fee | resample thresholds")
+    study = [(m, s) for m in saved["models"] for s in m["threshold_study"]]
+    assert len(rows) == len(study) == 9  # three models times fees 2, 5 and 20
+    for r, (m, s) in zip(rows, study):
+        assert r[0] == bench.LABELS[m["model"]] and float(r[1]) == s["fee"]
+        for cell, want in zip(r[2].split(" / "), s["val_threshold_q"]):
+            got = _thr_cell(cell)
+            assert got == want if want is None else got == pytest.approx(want, abs=5e-5)
+        assert [int(a) for a in r[3].split(" / ")] == s["val_alerts_q"]
+        assert [float(c) for c in r[4].split(" / ")] == pytest.approx(s["test_cost_q"], abs=5e-3)
+        thr, total = r[5].split(", ")
+        assert _thr_cell(thr) == pytest.approx(s["single"]["threshold"], abs=5e-5)
+        assert float(total) == pytest.approx(s["single"]["test"]["total"], abs=5e-3)
+        left, total = r[6].split(", ")
+        thr, alerts = left.rstrip(")").split(" (")
+        assert _thr_cell(thr) == pytest.approx(s["smoothed"]["threshold"], abs=5e-5)
+        assert int(alerts) == s["smoothed"]["val_alerts"]
+        assert float(total) == pytest.approx(s["smoothed"]["test"]["total"], abs=5e-3)
+        assert float(r[7]) == pytest.approx(s["test_cost_at_default_05"], abs=5e-3)

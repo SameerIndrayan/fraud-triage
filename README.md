@@ -79,7 +79,21 @@ Costs with the XGBoost scores (the bench prints the same table for the other mod
 | 5 | 0.1287 | 203 | 62/75 | 3383.09 | 3096.05 | 7729.26 | 2963.27 (0.9095) |
 | 20 | 0.9676 | 62 | 56/75 | 4874.54 | 4476.05 | 7729.26 | 3938.27 (0.9095) |
 
-Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.28 s, random forest 6.09 s, XGBoost 2.52 s. Scoring the 56,962 test rows took 0.0029 s, 0.0472 s, 0.0135 s. The 1,000 bootstrap resamples took 10.8 s, 4.9 s, 10.0 s.
+How stable is the threshold: each of 1,000 stratified resamples of the validation rows picks its own cheapest threshold, and that threshold is applied to test. The smoothed choice is the alert count with the lowest mean cost over the same resamples (docs/HOW_IT_WORKS.md, section 10).
+
+| model | review fee | resample thresholds (2.5% / median / 97.5%) | val alerts at them | test cost at them | single choice: threshold, test cost | smoothed choice: threshold (val alerts), test cost | cost at 0.5 |
+|---|---|---|---|---|---|---|---|
+| logistic regression | 2 | 0.8857 / 0.8857 / 1.0000 | 42 / 330 / 330 | 2867.28 / 2949.28 / 3445.97 | 0.8857, 2949.28 | 0.8725 (364), 2989.28 | 5377.30 |
+| logistic regression | 5 | 0.8857 / 1.0000 / 1.0000 | 39 / 44 / 330 | 3595.97 / 3601.68 / 3822.28 | 1.0000, 3601.68 | 1.0000 (48), 3606.68 | 9931.30 |
+| logistic regression | 20 | 1.0000 / 1.0000 / 1.0000 | 36 / 40 / 44 | 4341.63 / 4345.97 / 5479.41 | 1.0000, 4345.97 | 1.0000 (45), 4396.68 | 32701.30 |
+| random forest | 2 | 0.0165 / 0.0265 / 0.7153 | 40 / 557 / 1146 | 2774.27 / 3293.89 / 4372.86 | 0.0265, 3293.89 | 0.0264 (612), 3377.89 | 2768.27 |
+| random forest | 5 | 0.0265 / 0.0265 / 0.7355 | 38 / 557 / 557 | 2978.27 / 4709.89 / 4709.89 | 0.0265, 4709.89 | 0.0264 (597), 4844.89 | 2963.27 |
+| random forest | 20 | 0.3225 / 0.3225 / 0.7863 | 33 / 50 / 50 | 3998.27 / 3998.27 / 5254.86 | 0.3225, 3998.27 | 0.2688 (53), 3821.01 | 3938.27 |
+| XGBoost | 2 | 0.0164 / 0.1287 / 0.9910 | 41 / 183 / 1263 | 2774.09 / 2774.09 / 4440.68 | 0.1287, 2774.09 | 0.1110 (210), 2822.09 | 2820.05 |
+| XGBoost | 5 | 0.1287 / 0.1287 / 0.9928 | 40 / 183 / 183 | 3383.09 / 3383.09 / 4221.41 | 0.1287, 3383.09 | 0.8190 (54), 2993.27 | 3096.05 |
+| XGBoost | 20 | 0.9676 / 0.9676 / 0.9990 | 30 / 47 / 47 | 4874.54 / 4874.54 / 6701.50 | 0.9676, 4874.54 | 0.9088 (51), 3938.27 | 4476.05 |
+
+Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.28 s, random forest 6.10 s, XGBoost 2.81 s. Scoring the 56,962 test rows took 0.0023 s, 0.044 s, 0.0111 s. The 1,000 bootstrap resamples took 10.4 s, 4.5 s, 10.4 s; the threshold study at three fees took 14.1 s, 13.3 s, 14.7 s.
 <!-- bench results end -->
 
 The accuracy and cost numbers are the same on every run (fixed seed 0); timings vary from run to run.

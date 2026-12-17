@@ -8,7 +8,7 @@ import platform
 import time
 
 from fraud_triage import cost, data, evaluate, models
-from fraud_triage.pipeline import FEES, REPORTS, fee_report
+from fraud_triage.pipeline import FEES, REPORTS, fee_report, threshold_study
 from fraud_triage.split import time_split
 
 README = data.REPO_ROOT / "README.md"
@@ -33,12 +33,17 @@ def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boo
         s_val = models.score(model, sp.val)
         s_test, t_score = _timed(models.score, model, sp.test)
         ci, t_boot = _timed(evaluate.intervals, y_test, s_test, n_boot, seed)  # stratified bootstrap of test rows
+        t0 = time.perf_counter()
+        study = [threshold_study(y_val, s_val, a_val, y_test, s_test, a_test, f, n_boot, seed) for f in FEES]
+        t_study = time.perf_counter() - t0  # resamples validation rows, not test rows
         results.append({
             "model": name,
             "test_metrics": evaluate.summary(y_test, s_test),
             "test_intervals_95": ci,
             "costs": [fee_report(y_val, s_val, a_val, y_test, s_test, a_test, f) for f in FEES],
-            "timing_seconds": {"fit": round(t_fit, 3), "score_test": round(t_score, 4), "bootstrap": round(t_boot, 2)},
+            "threshold_study": study,
+            "timing_seconds": {"fit": round(t_fit, 3), "score_test": round(t_score, 4), "bootstrap": round(t_boot, 2),
+                               "threshold_study": round(t_study, 2)},
             "score_rows_per_second": round(len(sp.test) / t_score),
         })
     _, t_curve = _timed(cost.cost_curve, y_test, s_test, a_test, 5.0)  # curve cost does not depend on the model
@@ -60,6 +65,29 @@ def _thr(t):
 
 def _ci(pair):
     return f"{pair[0]:.3f} to {pair[1]:.3f}"
+
+
+STUDY_HEADER = [
+    "| model | review fee | resample thresholds (2.5% / median / 97.5%) | val alerts at them | test cost at them "
+    "| single choice: threshold, test cost | smoothed choice: threshold (val alerts), test cost | cost at 0.5 |",
+    "|---|---|---|---|---|---|---|---|",
+]
+
+
+def _study_table(b: dict, label=lambda m: m) -> list[str]:
+    lines = list(STUDY_HEADER)
+    for r in b["models"]:
+        for s in r["threshold_study"]:  # one row per model and fee
+            one, sm = s["single"], s["smoothed"]
+            lines.append(
+                f"| {label(r['model'])} | {s['fee']:.0f} | {' / '.join(_thr(x) for x in s['val_threshold_q'])} "
+                f"| {' / '.join(str(a) for a in s['val_alerts_q'])} "
+                f"| {' / '.join(f'{c:.2f}' for c in s['test_cost_q'])} "
+                f"| {_thr(one['threshold'])}, {one['test']['total']:.2f} "
+                f"| {_thr(sm['threshold'])} ({sm['val_alerts']}), {sm['test']['total']:.2f} "
+                f"| {s['test_cost_at_default_05']:.2f} |"
+            )
+    return lines
 
 
 def to_markdown(b: dict) -> str:
@@ -96,6 +124,13 @@ def to_markdown(b: dict) -> str:
                 f"| {t['caught_frauds']}/{test['frauds']} | {t['total']:.2f} | {d['total']:.2f} | {n['total']:.2f} "
                 f"| {h['total']:.2f} ({_thr(h['threshold'])}) |"
             )
+    lines += [
+        "",
+        f"threshold stability: cheapest validation threshold on {b['bootstrap_resamples']} stratified resamples "
+        "of the validation rows, and the single-sample and smoothed choices applied to test",
+        "",
+        *_study_table(b),
+    ]
     ts = b["timing_seconds"]
     lines += [
         "",
@@ -146,15 +181,25 @@ def readme_results(b: dict, cost_model: str = "xgboost") -> str:
             f"| {c['fee']:.0f} | {_thr(c['val_threshold'])} | {t['alerts']} | {t['caught_frauds']}/{test['frauds']} "
             f"| {t['total']:.2f} | {d['total']:.2f} | {n['total']:.2f} | {h['total']:.2f} ({_thr(h['threshold'])}) |"
         )
+    lines += [
+        "",
+        f"How stable is the threshold: each of {b['bootstrap_resamples']:,} stratified resamples of the validation rows "
+        "picks its own cheapest threshold, and that threshold is applied to test. The smoothed choice is the alert "
+        "count with the lowest mean cost over the same resamples (docs/HOW_IT_WORKS.md, section 10).",
+        "",
+        *_study_table(b, lambda m: LABELS.get(m, m)),
+    ]
     names = [LABELS.get(r["model"], r["model"]) for r in b["models"]]
     fit = ", ".join(f"{n} {r['timing_seconds']['fit']:.2f} s" for n, r in zip(names, b["models"]))
     score = ", ".join(f"{r['timing_seconds']['score_test']} s" for r in b["models"])
     boot = ", ".join(f"{r['timing_seconds']['bootstrap']:.1f} s" for r in b["models"])
+    study = ", ".join(f"{r['timing_seconds']['threshold_study']:.1f} s" for r in b["models"])
     lines += [
         "",
         f"Timings from the same run ({b['machine']}), fitting on the {train['rows']:,} training rows: {fit}. "
         f"Scoring the {test['rows']:,} test rows took {score}. "
-        f"The {b['bootstrap_resamples']:,} bootstrap resamples took {boot}.",
+        f"The {b['bootstrap_resamples']:,} bootstrap resamples took {boot}; "
+        f"the threshold study at three fees took {study}.",
     ]
     return "\n".join(lines)
 
