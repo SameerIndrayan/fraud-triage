@@ -39,6 +39,35 @@ def fee_report(y_val, s_val, amt_val, y_test, s_test, amt_test, fee: float) -> d
     }
 
 
+def _thr_json(t: float):
+    return float(t) if np.isfinite(t) else None  # none means flag nothing
+
+
+def threshold_study(y_val, s_val, amt_val, y_test, s_test, amt_test, fee: float, n: int = 1000, seed: int = 0) -> dict:
+    """spread of the cheapest validation threshold over resamples, and the single and smoothed choices on test"""
+    test = (y_test, s_test, amt_test)
+    spread = cost.threshold_bootstrap(y_val, s_val, amt_val, fee, n, seed, test=test)
+    q = spread.quantiles()
+    choosers = {}
+    for name, c in (("single", cost.best_threshold(y_val, s_val, amt_val, fee)),
+                    ("smoothed", cost.smoothed_best_threshold(y_val, s_val, amt_val, fee, n, seed))):
+        choosers[name] = {
+            "threshold": _thr_json(c.threshold),
+            "val_alerts": c.alerts,
+            "test": _breakdown(cost.cost_at(*test, c.threshold, fee)),  # frozen choice applied to test
+        }
+    return {
+        "fee": fee,
+        "resamples": n,
+        "val_threshold_q": [_thr_json(t) for t in q["threshold"]],  # 2.5, 50 and 97.5 percent of resample choices
+        "val_alerts_q": [int(a) for a in q["val_alerts"]],
+        "test_cost_q": q["test_cost"],  # test cost of those resample choices
+        "single": choosers["single"],
+        "smoothed": choosers["smoothed"],
+        "test_cost_at_default_05": cost.cost_at(*test, 0.5, fee).total,
+    }
+
+
 def score_split(sp, name: str = "xgboost", seed: int = 0):
     """train one model on the early part of a split, return it with scored validation and test frames"""
     model = models.fit(models.build(name, sp.train["Class"], seed=seed), sp.train)

@@ -29,3 +29,5 @@ The rest of docs/DESIGN.md is built one pull request per item, in this order:
 ## Open question from the foundation benchmark
 
 The threshold picked on validation lost to the 0.5 cut-off on test at review fees of 5 and 20 (see README Results). Items 2, 5 and 6 are there to measure how much of that is noise from the 57 validation frauds and whether a smoothed choice does better. If it does not, the README will say so.
+
+Item 5 result: the cheapest validation threshold jumps between a few dips across resamples, and the smoothed choice was cheaper on test in 3 of 9 model and fee cases (XGBoost at fees 5 and 20, random forest at 20) and dearer by 5 to 135 in the other 6. It did not help the random forest at fees 2 and 5, which looks like a change between periods; item 6 (rolling windows) is the check for that. Details in docs/HOW_IT_WORKS.md section 10.
