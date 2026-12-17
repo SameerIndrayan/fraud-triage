@@ -96,13 +96,18 @@ def test_summary_figure_bars_and_dots(fitted):
 
 
 def test_main_writes_png_and_json(tmp_path, monkeypatch):
-    img, js = tmp_path / "s.png", tmp_path / "s.json"
-    monkeypatch.setattr("sys.argv", ["explain", "--data", "extract", "--img", str(img), "--json", str(js)])
+    img, case_img, js = tmp_path / "s.png", tmp_path / "c.png", tmp_path / "s.json"
+    monkeypatch.setattr("sys.argv", ["explain", "--data", "extract", "--img", str(img), "--case-img", str(case_img),
+                                     "--json", str(js)])
     explain.main()
     assert img.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert case_img.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     out = json.loads(js.read_text())
     assert out["max_additivity_gap"] < 1e-4
     assert len(out["ranking"]) == 29
+    top = out["top_case"]
+    assert len(top["top"]) == 8
+    assert out["base_value"] + sum(t["shap"] for t in top["top"]) + top["rest"] == pytest.approx(top["model_margin"], abs=1e-4)
 
 
 def test_saved_full_ranking_is_sorted_and_complete():
@@ -128,3 +133,73 @@ def test_readme_shap_table_matches_saved_json():
         assert share == f"{r['share']:.1%}"
         assert fraud == f"{r['mean_shap_fraud']:+.3f}" and legit == f"{r['mean_shap_legit']:+.3f}"
     assert f"base value ({out['base_value']:.4f})" in text  # quoted base value is the saved one
+
+
+def test_case_from_values_toy_row_by_hand():
+    # 5 features, base 1.0: a +0.5, b -2.0, c +3.0, d -0.5, e 0.1
+    # by size: c 3.0, b 2.0, then a and d tie at 0.5 so a comes first (column order), then e
+    case = explain.case_from_values([0.5, -2.0, 3.0, -0.5, 0.1], 1.0, list("abcde"), top_k=3)
+    assert case.contributions.index.tolist() == ["c", "b", "a", "d", "e"]
+    assert case.top.index.tolist() == ["c", "b", "a"]
+    assert case.top.tolist() == [3.0, -2.0, 0.5]
+    assert case.up.index.tolist() == ["c", "a"] and case.down.index.tolist() == ["b"]
+    assert case.rest == pytest.approx(-0.5 + 0.1)  # d and e left out of the top
+    # score = 1 + 0.5 - 2 + 3 - 0.5 + 0.1 = 2.1, probability = 1 / (1 + e^-2.1)
+    assert case.raw_score == pytest.approx(2.1)
+    assert case.probability == pytest.approx(1 / (1 + np.exp(-2.1)))
+    assert case.base_value + case.top.sum() + case.rest == pytest.approx(case.raw_score)
+    with pytest.raises(ValueError):
+        explain.case_from_values([1.0], 0.0, ["a"], top_k=0)
+
+
+def test_case_explanation_on_stump_by_hand():
+    m, X = _stump()
+    case = explain.case_explanation(m, X.iloc[7], top_k=3)  # a v14 = 1 row, passed as a series
+    # from the stump test: base -0.5, shap of v14 = 2.5, every other feature 0, margin 2
+    assert case.base_value == pytest.approx(-0.5, abs=1e-6)
+    assert case.top.index[0] == "V14" and case.top.iloc[0] == pytest.approx(2.5, abs=1e-6)
+    assert case.top.index[1:].tolist() == [f for f in models.MODEL_FEATURES if f != "V14"][:2]  # zero ties keep column order
+    assert case.rest == 0
+    assert case.raw_score == pytest.approx(2.0, abs=1e-6)
+    assert case.probability == pytest.approx(1 / (1 + np.exp(-2.0)), abs=1e-6)
+    assert case.down.empty
+    assert case.note == explain.CASE_NOTE and "without business meaning" in case.note
+    with pytest.raises(ValueError):
+        explain.case_explanation(m, X.iloc[:2])  # two rows is not one case
+
+
+@pytest.mark.parametrize("top_k", [1, 5, 29])
+def test_case_top_k_largest_and_adds_up_on_flagged_rows(fitted, top_k):
+    model, test = fitted
+    flagged = test.sort_values("score", ascending=False).head(5)  # the first 5 alerts of the queue
+    for _, row in flagged.iterrows():  # full rows with Time, Amount, Class and score, the function picks the model columns
+        case = explain.case_explanation(model, row, top_k=top_k)
+        margin = explain.raw_margin(model, row.to_frame().T.astype(float))[0]
+        assert case.base_value + case.contributions.sum() == pytest.approx(margin, abs=1e-4)  # shap + base = raw score
+        assert case.base_value + case.top.sum() + case.rest == pytest.approx(margin, abs=1e-4)
+        assert case.probability == pytest.approx(row["score"], abs=1e-5)
+        assert len(case.top) == top_k and len(case.contributions) == 29
+        smallest_kept = np.abs(case.top).min()
+        left_out = np.abs(case.contributions.drop(case.top.index))
+        assert (left_out <= smallest_kept).all()  # nothing outside the top is bigger than what is in it
+        assert np.all(np.diff(np.abs(case.top.to_numpy())) <= 0)  # top sorted largest first
+        assert set(case.up.index) | set(case.down.index) == set(case.top[case.top != 0].index)
+
+
+def test_waterfall_bars_walk_from_base_to_score(fitted):
+    model, test = fitted
+    row = test.loc[test["score"].idxmax()]
+    case = explain.case_explanation(model, row, top_k=6)
+    fig = explain.waterfall_figure(case)
+    ax = fig.axes[0]
+    bars = ax.patches
+    assert len(bars) == 7  # 6 features plus one bar for the other 23
+    assert ax.get_yticklabels()[-1].get_text() == "other 23 features"
+    assert bars[0].get_x() == pytest.approx(case.base_value)  # first bar starts at the base
+    for a, b in zip(bars[:-1], bars[1:]):
+        assert b.get_x() == pytest.approx(a.get_x() + a.get_width())  # each bar starts where the last ended
+    assert bars[-1].get_x() + bars[-1].get_width() == pytest.approx(case.raw_score)  # last bar ends at the score
+    assert [p.get_width() for p in bars[:6]] == pytest.approx(case.top.tolist())
+    assert any(explain.CASE_NOTE == t.get_text() for t in fig.texts)  # the pca note is on the figure
+    full = explain.waterfall_figure(explain.case_explanation(model, row, top_k=29))
+    assert len(full.axes[0].patches) == 29  # no other bar when every feature is shown
