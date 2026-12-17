@@ -51,13 +51,16 @@ flowchart LR
 
 ## Results
 
-Produced by:
+Produced by one run of this code on the full 284,807-row data:
 
 ```
 python scripts/fetch_data.py
-python -m fraud_triage.bench --data full --save
+python -m fraud_triage.bench --data full --save --readme
 ```
 
+`--save` writes [reports/benchmark.json](reports/benchmark.json) and `--readme` rewrites the block below from the same run, so the tables and the json cannot drift apart. `tests/test_readme_results.py` checks every number in these tables against benchmark.json.
+
+<!-- bench results start -->
 Full data, test part = last 20 percent of the timeline: 56,962 transactions, 75 frauds, 7,729.26 in fraud amount.
 
 | model (test part) | average precision (PR-AUC) | 95% interval | no-skill | recall at 90% precision | 95% interval | precision at 80% recall |
@@ -68,11 +71,7 @@ Full data, test part = last 20 percent of the timeline: 56,962 transactions, 75 
 
 Intervals: 2.5 and 97.5 percentiles over 1,000 stratified bootstrap resamples of the test rows (seed 0).
 
-![precision-recall curves of logistic regression, random forest and XGBoost on the test part, with the no-skill line at the fraud rate](docs/img/pr_curves.png)
-
-Made with `python -m fraud_triage.plots --data full`. The no-skill line (0.0013) sits almost on the x axis. All three curves fall steeply after about 80 percent recall: 60 of the 75 test frauds are in the top 113 to 122 alerts, 70 need 5,554 to 8,861. How to read the curve: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#the-precision-recall-curve).
-
-Costs with the XGBoost scores (the bench prints the same table for the other two models):
+Costs with the XGBoost scores (the bench prints the same table for the other models):
 
 | review fee | threshold (chosen on val) | test alerts | frauds caught | test cost at chosen | cost at 0.5 | cost flagging nothing | hindsight best on test (threshold) |
 |---|---|---|---|---|---|---|---|
@@ -80,7 +79,14 @@ Costs with the XGBoost scores (the bench prints the same table for the other two
 | 5 | 0.1287 | 203 | 62/75 | 3383.09 | 3096.05 | 7729.26 | 2963.27 (0.9095) |
 | 20 | 0.9676 | 62 | 56/75 | 4874.54 | 4476.05 | 7729.26 | 3938.27 (0.9095) |
 
-Timings on a Mac (Darwin arm64, Python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.28 s, random forest 6.05 s, XGBoost 1.46 s. Scoring the 56,962 test rows took 0.003 s, 0.049 s and 0.012 s. The 1,000 bootstrap resamples add about 10 s per model. Timings vary from run to run; these are from the run saved in reports/benchmark.json. The accuracy and cost numbers are the same on every run (fixed seed).
+Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.28 s, random forest 6.09 s, XGBoost 2.52 s. Scoring the 56,962 test rows took 0.0029 s, 0.0472 s, 0.0135 s. The 1,000 bootstrap resamples took 10.8 s, 4.9 s, 10.0 s.
+<!-- bench results end -->
+
+The accuracy and cost numbers are the same on every run (fixed seed 0); timings vary from run to run.
+
+![precision-recall curves of logistic regression, random forest and XGBoost on the test part, with the no-skill line at the fraud rate](docs/img/pr_curves.png)
+
+Made with `python -m fraud_triage.plots --data full`. The no-skill line (0.0013) sits almost on the x axis. All three curves fall steeply after about 80 percent recall: 60 of the 75 test frauds are in the top 113 to 122 alerts, 70 need 5,554 to 8,861. How to read the curve: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#the-precision-recall-curve).
 
 What these numbers say, plainly:
 
@@ -90,7 +96,7 @@ What these numbers say, plainly:
 - For XGBoost, any of the thresholds cuts the cost of doing nothing (7,729.26) by more than a third.
 - For XGBoost the threshold picked on validation beat the 0.5 cut-off only at a fee of 2. At fees of 5 and 20 it was worse on test than plain 0.5. For the random forest it was worse than 0.5 at all three fees (at a fee of 5: 4,709.89 vs 2,963.27, because the validation choice of 0.0265 raised 472 alerts on test). The validation part has only 57 frauds, so the cheapest point on its cost curve moves a lot from one period to the next. The gap between the validation choice and the hindsight best on test is the honest measure of this, and making the choice more stable is the next piece of work (see the roadmap).
 
-The full output is saved in [reports/benchmark.json](reports/benchmark.json). CI runs the same benchmark on every push.
+The full output is saved in [reports/benchmark.json](reports/benchmark.json). CI runs the same benchmark on every push and pull request (it prints the tables but does not rewrite the README).
 
 ## How to run
 
