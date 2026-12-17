@@ -342,3 +342,25 @@ Two things to notice:
 ### Limits of the per-case view
 
 Everything in "What SHAP does not tell you" above applies, and one more thing: SHAP splits credit between features that move together. V14 and V12 are correlated 0.80 on frauds, so in a case where both are very low the split of credit between them could come out differently with another fit (not measured here).
+
+## 15. The alert queue in the app
+
+The cost view says where to cut; the queue is what an analyst works through after the cut. `cost.alert_queue(frame, threshold)` takes the scored test part and keeps every row with score at or above the threshold, the same rule `cost.cost_at` uses, so the queue always has exactly as many rows as the alert count in the headline. It sorts them by score, highest first. When two scores are equal the earlier row comes first, so the order is the same every run. Each row keeps its position in the test part, which the page uses to find the transaction again and run `explain.case_explanation` on it.
+
+### Hand example
+
+This is `test_alert_queue_sorted_by_score_ties_to_earlier_row`. Six transactions one hour apart with scores 0.30, 0.80, 0.95, 0.80, 0.10, 0.60 and threshold 0.6.
+
+- Flagged (score at least 0.6): rows 1, 2, 3 and 5. Row 5 is exactly at 0.6 and is in.
+- By score: row 2 (0.95), then rows 1 and 3 tie at 0.80, so row 1 goes first, then row 5 (0.60).
+- Queue: 2, 1, 3, 5. With threshold infinity (flag nothing) the queue is empty and the page says so instead of drawing a table.
+
+### What the page does with it
+
+The table shows test row, hour, amount, score and the true label. Picking a row draws its SHAP waterfall (section 14) right under the table. Before any pick, the top alert is shown. If the fee changes and the picked position no longer exists in the shorter queue, the page falls back to the top alert instead of failing.
+
+### On the full data
+
+At the default $5 fee the validation threshold is 0.1287 and the test queue has 203 alerts, 62 of them frauds (30.5 percent); at $20 it is 0.9676 with 62 alerts, 56 of them frauds (90.3 percent). The first 41 alerts are all frauds. The 42nd is legit: 0.77 at hour 45.1, score 0.9972, and its waterfall is led by V14 +3.27, V4 +1.28 and V10 +0.95, the same features that lead the top fraud's waterfall. This is the limit of the per-case view: the chart shows why the model was sure, and here the model was sure and wrong, with nothing in the PCA components to warn the analyst.
+
+The label column is there to judge the model on past data. A live queue would not have it.

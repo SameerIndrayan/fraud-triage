@@ -72,3 +72,24 @@ def test_top_of_queue_is_the_case_in_the_readme(full):
     top = at.dataframe[0].value.iloc[0]
     assert int(top["row"]) == saved["top_case"]["test_row"]  # same transaction explain.py drew for docs/img/shap_case.png
     assert top["amount"] == pytest.approx(saved["top_case"]["amount"])
+
+
+@pytest.mark.full_data
+def test_queue_numbers_in_readme(full):
+    from fraud_triage import cost, explain, pipeline
+
+    _, model, val, test = pipeline.score_parts(full)  # same xgboost fit and seed as the page
+    rows = {}
+    for fee in (2, 5, 20):
+        t = cost.best_threshold(val["Class"], val["score"], val["Amount"], fee).threshold
+        q = cost.alert_queue(test, t)
+        rows[fee] = (round(t, 4), len(q), int(q["fraud"].sum()))
+    assert rows == {2: (0.1287, 203, 62), 5: (0.1287, 203, 62), 20: (0.9676, 62, 56)}  # the readme queue table
+    q = cost.alert_queue(test, cost.best_threshold(val["Class"], val["score"], val["Amount"], 5).threshold)
+    assert q["fraud"][:41].all() and not q["fraud"][41]  # first false alarm is the 42nd alert
+    first_legit = q.iloc[41]
+    assert first_legit["amount"] == pytest.approx(0.77)
+    assert first_legit["score"] == pytest.approx(0.9972, abs=5e-5)
+    case = explain.case_explanation(model, test.iloc[int(first_legit["row"])])
+    assert case.top.index[:3].tolist() == ["V14", "V4", "V10"]
+    assert case.top.iloc[:3].round(2).tolist() == [3.27, 1.28, 0.95]

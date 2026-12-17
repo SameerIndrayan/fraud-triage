@@ -2,7 +2,7 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score and a SHAP waterfall for a single flagged transaction. The plan for the rest (the alert queue and budget view in the app) is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score a SHAP waterfall for a single flagged transaction and an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked. The plan for the rest (the budget view in the app) is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
 
@@ -20,6 +20,7 @@ A fraud team can only review so many alerts, and only about 0.17 percent of tran
 6. Repeat the whole thing on three forward time windows: cut the timeline into five blocks of equal rows, then train on blocks 1 to k, pick the threshold on block k + 1 and test on block k + 2, for k = 1, 2, 3. Each model is refit per window. This checks whether the model ranking and the cost savings hold on more than one test period.
 7. For a team with a fixed number of analysts instead of a fee per alert: take the day from `Time` (seconds / 86400), review the N highest scores of each day and compare with reviewing the N largest amounts, in frauds and fraud dollars caught. Ties go to the earlier transaction. `capacity.py` has this with hand-checked tests, and the benchmark reports it at 50, 100 and 200 a day on the test part.
 8. Explain the XGBoost score with SHAP (`shap.TreeExplainer`, exact for trees): every test transaction's log odds score is split into a base value plus one contribution per feature, and the mean absolute contribution ranks all 29 features. A test checks that the parts add back up to the model's raw score. For one flagged transaction, `explain.case_explanation` lists the features that pushed its score up and down the most and `explain.waterfall_figure` draws them as a waterfall from the base value to the case's score.
+9. In the Streamlit page, list the test transactions flagged at the validation threshold, highest score first, with time, amount, score and the true label (`cost.alert_queue`). Picking a row draws its waterfall, so the analyst sees why that alert was raised.
 
 How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). Data source and licence: [docs/DATA.md](docs/DATA.md).
 
@@ -39,7 +40,8 @@ flowchart LR
     K --> G
     E --> P[plots.py<br/>PR curves, cost curve]
     F --> P
-    P --> H[app/app.py<br/>Streamlit page]
+    P --> H[app/app.py<br/>Streamlit page,<br/>alert queue]
+    S --> H
     P --> I[docs/img/pr_curves.png]
     D --> S[explain.py<br/>SHAP values, global ranking,<br/>per case waterfall]
     S --> J[docs/img/shap_summary.png<br/>docs/img/shap_case.png]
@@ -51,13 +53,13 @@ flowchart LR
 | `src/fraud_triage/split.py` | time ordered train / validation / test split, tied timestamps stay in one part; `rolling_windows` for several forward splits |
 | `src/fraud_triage/models.py` | class weighted logistic regression, random forest and XGBoost, and the registry the pipeline and bench loop over |
 | `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
-| `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser |
+| `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser, `alert_queue` (flagged rows sorted by score) |
 | `src/fraud_triage/capacity.py` | fixed daily alert budget: top N per day by model score or by amount, frauds and fraud dollars caught, deterministic ties, `budget_report` for the benchmark |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line, cost curve with the chosen and 0.5 cut-offs; used by the app and for `docs/img/pr_curves.png` |
 | `src/fraud_triage/explain.py` | SHAP values of the XGBoost model (`shap.TreeExplainer`), mean absolute SHAP ranking of all 29 features, summary figure `docs/img/shap_summary.png` and `reports/shap_global_full.json`; per case top features and waterfall figure `docs/img/shap_case.png` |
 | `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), fraud dollars caught at 50, 100 and 200 alerts a day, timings |
-| `app/app.py` | Streamlit page |
+| `app/app.py` | Streamlit page: fee slider, headline costs, cost curve, PR curves, alert queue with the SHAP waterfall of the picked alert |
 
 ## Results
 
@@ -211,6 +213,19 @@ The same run explains the highest scored test transaction, the first case an ana
 - `Amount` is 27th of 29 here (+0.026): the tiny amount is not what made the model flag it. The 8 highest scored test transactions are all frauds and 6 of them are for 1.00 or less; 28 of the 75 test frauds are for 1.00 or less.
 - Every bar is a PCA component, so the chart tells the analyst which hidden directions the model reacted to, not a checkable reason like a new merchant. The figure carries that note at the bottom.
 
+### The alert queue
+
+Below the curves the Streamlit page lists the test transactions flagged at the threshold picked on validation, highest score first, and draws the SHAP waterfall of the picked row (the top alert until one is picked). Numbers from the full data, XGBoost, seed 0, from `cost.alert_queue` on the same fit the page uses (`tests/test_app.py::test_queue_numbers_in_readme` recomputes them):
+
+| review fee | threshold | alerts in queue | frauds among them | share fraud |
+|---|---|---|---|---|
+| $2 | 0.1287 | 203 | 62 | 30.5% |
+| $5 (page default) | 0.1287 | 203 | 62 | 30.5% |
+| $20 | 0.9676 | 62 | 56 | 90.3% |
+
+- The first 41 alerts are all frauds; the first false alarm is the 42nd, a legit 0.77 transaction at hour 45.1 scored 0.9972. Its waterfall looks like a fraud's: V14 +3.27, V4 +1.28, V10 +0.95. From the PCA components alone the model cannot tell it apart, and neither can the chart.
+- The top of the queue is the same transaction as the waterfall above (test row 15548); a full data test checks that.
+
 ## How to run
 
 Python 3.11.
@@ -235,7 +250,7 @@ The screenshot was taken with `python scripts/screenshot.py http://localhost:850
 
 ## Limitations
 
-- `V1` to `V28` are anonymised PCA components. A model explanation can say which component pushed a score up, but not a business reason such as "new merchant". The SHAP ranking is for one XGBoost fit (seed 0) on one test period and has no intervals; SHAP shows what the model uses, not what causes fraud. The per case waterfall is shown here for one transaction only; the Streamlit page does not show it yet (roadmap item 11).
+- `V1` to `V28` are anonymised PCA components. A model explanation can say which component pushed a score up, but not a business reason such as "new merchant". The SHAP ranking is for one XGBoost fit (seed 0) on one test period and has no intervals; SHAP shows what the model uses, not what causes fraud. The queue in the Streamlit page shows the true label next to each alert; a real analyst would not have it until after review.
 - Two days of data from 2013, one card issuer's customers in Europe. The test part has 75 frauds, so every number above has wide uncertainty. Intervals are given for average precision and recall at 90 percent precision; the cost numbers have no intervals, only the spread of the test cost over resampled validation choices. The bootstrap resamples rows of one fixed test period, so it measures sampling noise within those hours, not drift to a later period.
 - The cost model is simple: a flagged fraud is assumed to be fully stopped, a missed fraud costs its full amount, and every review costs the same fee. Chargeback fees, customer friction from false alarms and partial recovery are left out.
 - The currency of `Amount` is not stated by the dataset authors; it is shown as dollars only for readability.
