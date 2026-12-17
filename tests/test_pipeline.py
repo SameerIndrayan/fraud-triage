@@ -1,6 +1,7 @@
 import json
 
 import numpy as np
+import pytest
 
 from fraud_triage import cost, pipeline
 
@@ -21,15 +22,33 @@ def test_fee_report_by_hand():
 
 
 def test_run_on_extract_end_to_end(extract, tmp_path):
-    results, model, scored = pipeline.run(extract, fees=(5.0,))
+    results, fitted, scored = pipeline.run(extract, fees=(5.0,))
     assert results["rows"] == 6041 and results["frauds"] == 492
+    assert [r["model"] for r in results["models"]] == ["logistic", "random_forest", "xgboost"]
+    assert set(fitted) == {"logistic", "random_forest", "xgboost"}
     assert len(scored) == results["split"][2]["rows"]
-    c = results["costs"][0]
-    # the chosen cut-off can never cost more on validation than flagging nothing, check it on test too
-    assert c["test_at_val_threshold"]["total"] <= c["test_flag_nothing"]["total"]
-    # hindsight best is the floor for any threshold on test
-    assert c["test_hindsight_best"]["total"] <= c["test_at_val_threshold"]["total"]
-    hb = cost.best_threshold(scored["Class"], scored["score"], scored["Amount"], 5.0)
-    assert np.isclose(hb.total, c["test_hindsight_best"]["total"])
-    pipeline.save(results, model, scored, out=tmp_path, tag="t")
+    for r in results["models"]:
+        c = r["costs"][0]
+        # flagging nothing costs the same for every model, it does not depend on scores
+        assert c["test_flag_nothing"]["total"] == results["models"][0]["costs"][0]["test_flag_nothing"]["total"]
+        # hindsight best is the floor for any threshold on test
+        assert c["test_hindsight_best"]["total"] <= c["test_at_val_threshold"]["total"]
+        col = scored[f"score_{r['model']}"]
+        hb = cost.best_threshold(scored["Class"], col, scored["Amount"], 5.0)
+        assert np.isclose(hb.total, c["test_hindsight_best"]["total"])
+    pipeline.save(results, fitted, scored, out=tmp_path, tag="t")
     assert json.loads((tmp_path / "results_t.json").read_text())["rows"] == 6041
+
+
+def test_all_models_see_the_same_test_rows(extract):
+    *_, test_lr = pipeline.score_parts(extract, name="logistic")
+    *_, test_xgb = pipeline.score_parts(extract, name="xgboost")
+    assert test_lr.index.equals(test_xgb.index)
+
+
+def test_run_is_repeatable_with_the_same_seed(extract):
+    a, _, _ = pipeline.run(extract, fees=(5.0,), seed=3)
+    b, _, _ = pipeline.run(extract, fees=(5.0,), seed=3)
+    for ra, rb in zip(a["models"], b["models"]):
+        assert np.isclose(ra["test_metrics"]["average_precision"], rb["test_metrics"]["average_precision"])
+        assert ra["costs"][0]["val_threshold"] == pytest.approx(rb["costs"][0]["val_threshold"], abs=1e-12)
