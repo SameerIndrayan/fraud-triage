@@ -31,6 +31,42 @@ def precision_at_recall(y, score, min_recall: float) -> float:
     return float(p[ok].max()) if ok.any() else 0.0
 
 
+def bootstrap_values(y, score, metric, n: int = 1000, seed: int = 0) -> np.ndarray:
+    """metric on n stratified resamples of the rows, frauds and legit rows drawn separately"""
+    y, score = np.asarray(y), np.asarray(score)
+    pos, neg = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+    if len(pos) == 0:
+        raise ValueError("no frauds to resample")
+    rng = np.random.default_rng(seed)
+    out = np.empty(n)
+    for i in range(n):
+        idx = np.concatenate([
+            rng.choice(pos, size=len(pos), replace=True),  # same fraud count in every resample so the metric is defined
+            rng.choice(neg, size=len(neg), replace=True),  # legit rows drawn the same way within their own class
+        ])
+        out[i] = metric(y[idx], score[idx])
+    return out
+
+
+def bootstrap_ci(y, score, metric, n: int = 1000, seed: int = 0, level: float = 0.95) -> tuple[float, float]:
+    """percentile interval, for level 0.95 the 2.5 and 97.5 percentiles of the resampled metric"""
+    vals = bootstrap_values(y, score, metric, n, seed)
+    tail = (1 - level) / 2 * 100
+    lo, hi = np.percentile(vals, [tail, 100 - tail])  # numpy default linear interpolation between sorted values
+    return float(lo), float(hi)
+
+
+def recall_at_p90(y, score) -> float:
+    return recall_at_precision(y, score, 0.90)  # two argument form so bootstrap_ci can call it
+
+
+INTERVAL_METRICS = {"average_precision": average_precision, "recall_at_p90": recall_at_p90}
+
+
+def intervals(y, score, n: int = 1000, seed: int = 0) -> dict[str, list[float]]:
+    return {k: list(bootstrap_ci(y, score, f, n, seed)) for k, f in INTERVAL_METRICS.items()}
+
+
 def summary(y, score) -> dict[str, float]:
     return {
         "average_precision": average_precision(y, score),
