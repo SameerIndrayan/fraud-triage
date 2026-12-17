@@ -1,39 +1,35 @@
 """streamlit page: pick a review fee, see the cost curve, the threshold it implies and the alerts it raises"""
 
+import os
+from pathlib import Path
+
 import numpy as np
 import streamlit as st
 
-from fraud_triage import capacity, cost, data, evaluate, explain, models, pipeline, plots
-from fraud_triage.split import time_split
+from fraud_triage import artifact, capacity, cost, data, evaluate, explain, pipeline, plots
 
 st.set_page_config(page_title="fraud-triage", layout="wide")
+REPORTS = os.environ.get("FRAUD_TRIAGE_REPORTS", str(pipeline.REPORTS))  # tests point this at a temp folder
 
 
 @st.cache_resource
-def load_scores():
+def load_scores(reports: str):  # folder is an argument so each folder gets its own cache entry
     if data.RAW_PATH.exists():
         df, source = data.load_full(fetch=False), "full"
     else:
         df, source = data.load_extract(), "extract"  # fallback so the page opens on a fresh clone
-    sp = time_split(df)  # one split so all three models are scored on the same test rows
-    test_scores = {}
-    for name in models.BUILDERS:
-        if name == "xgboost" and source == "full" and pipeline.XGB_FULL.exists():
-            _, model, val_m, test_m = pipeline.saved_parts(df)  # the committed fit, so the page matches the readme on any os
-        else:
-            model, val_m, test_m = pipeline.score_split(sp, name)
-        test_scores[name] = test_m["score"].to_numpy()
-        if name == "xgboost":
-            xgb, val, test = model, val_m, test_m  # the cost view and shap stay on xgboost
-    return source, xgb, val, test, test_scores
+    return artifact.load_or_build(df, source, Path(reports) / f"app_{source}")  # saved parts if the data checksum matches, else train
 
 
-source, xgb, val, test, test_scores = load_scores()
+parts, status = load_scores(REPORTS)
+source, xgb, val, test, test_scores = parts.source, parts.xgb, parts.val, parts.test, parts.test_scores
 st.title("fraud-triage: cost-aware alert threshold")
 if source == "extract":
     st.warning("running on the small test extract (fraud rate inflated to about 8 percent). "
                "run python scripts/fetch_data.py for the real numbers.")
 
+st.sidebar.caption(f"models: {status}" + ("" if status.startswith("loaded")
+                   else f". python -m fraud_triage.pipeline --data {source} saves them so the next start skips training"))
 fee = st.sidebar.slider("review fee per alert ($)", 0.5, 50.0, 5.0, 0.5)
 per_day = st.sidebar.slider("alerts reviewed per day", 10, 1000, 100, 10, key="per_day")  # what the team can staff, no fee involved
 
