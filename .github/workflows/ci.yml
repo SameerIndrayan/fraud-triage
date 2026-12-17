@@ -21,7 +21,9 @@ jobs:
           pip install -e . --no-deps
       # tests use only the committed extract, so they run offline
       - name: tests (offline, committed extract)
-        run: pytest -q
+        run: |
+          . scripts/omp_env.sh  # no-op on linux, points macos at a libomp for xgboost
+          pytest -q
       - name: cache full dataset
         uses: actions/cache@v4
         with:
@@ -31,6 +33,10 @@ jobs:
         run: python scripts/fetch_data.py
       # second pass runs the tests marked full_data now that the real file is present
       - name: full data tests
-        run: pytest -q -m full_data
+        run: |
+          . scripts/omp_env.sh  # no-op on linux, points macos at a libomp for xgboost
+          pytest -q -m full_data
       - name: benchmark on full data
-        run: python -m fraud_triage.bench --data full
+        run: |
+          . scripts/omp_env.sh  # no-op on linux, points macos at a libomp for xgboost
+          python -m fraud_triage.bench --data full

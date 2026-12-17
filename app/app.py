@@ -1,10 +1,10 @@
 """streamlit page: pick a review fee, see the cost curve and the threshold it implies"""
 
-import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 
-from fraud_triage import cost, data, evaluate, pipeline
+from fraud_triage import cost, data, evaluate, models, pipeline, plots
+from fraud_triage.split import time_split
 
 st.set_page_config(page_title="fraud-triage", layout="wide")
 
@@ -15,11 +15,17 @@ def load_scores():
         df, source = data.load_full(fetch=False), "full"
     else:
         df, source = data.load_extract(), "extract"  # fallback so the page opens on a fresh clone
-    _, _, val, test = pipeline.score_parts(df)
-    return source, val, test
+    sp = time_split(df)  # one split so all three models are scored on the same test rows
+    test_scores = {}
+    for name in models.BUILDERS:
+        _, val_m, test_m = pipeline.score_split(sp, name)
+        test_scores[name] = test_m["score"].to_numpy()
+        if name == "xgboost":
+            val, test = val_m, test_m  # the cost view stays on xgboost
+    return source, val, test, test_scores
 
 
-source, val, test = load_scores()
+source, val, test, test_scores = load_scores()
 st.title("fraud-triage: cost-aware alert threshold")
 if source == "extract":
     st.warning("running on the small test extract (fraud rate inflated to about 8 percent). "
@@ -43,15 +49,8 @@ st.caption(f"test part: {len(test)} transactions, {int(test['Class'].sum())} fra
            f"test average precision {evaluate.average_precision(test['Class'], test['score']):.3f}.")
 
 curve = cost.cost_curve(test["Class"], test["score"], test["Amount"], fee)
-fig, ax = plt.subplots(figsize=(8, 3.5))
-finite = np.isfinite(curve["threshold"])
-ax.plot(curve["threshold"][finite], curve["total"][finite], color="#2a6fbb", lw=1.5, label="test cost")
-ax.axvline(0.5, color="#888888", ls="--", lw=1, label="default 0.5")
-if np.isfinite(chosen.threshold):
-    ax.axvline(chosen.threshold, color="#c0392b", lw=1.5, label="chosen on validation")
-ax.set_xscale("logit")  # spreads out the crowded region near 0 and 1
-ax.set_xlabel("alert threshold (logit scale)")
-ax.set_ylabel("total cost ($)")
-ax.legend(frameon=False)
-ax.spines[["top", "right"]].set_visible(False)
-st.pyplot(fig)
+left, right = st.columns(2)
+left.subheader("XGBoost cost on test")
+left.pyplot(plots.cost_curve_figure(curve, chosen.threshold, 0.5))
+right.subheader("precision-recall on test, all models")
+right.pyplot(plots.pr_curve_figure(test_scores, test["Class"]))

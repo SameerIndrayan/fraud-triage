@@ -28,6 +28,20 @@ Two more numbers people ask for:
 - **Recall at 90 percent precision**: the most fraud you can catch while keeping 9 in 10 alerts real. Here 0.7467, so 56 of the 75 test frauds.
 - **Precision at 80 percent recall**: if you insist on catching 80 percent of fraud, how clean are the alerts. Here 0.5310, about one real fraud per two alerts.
 
+### The precision-recall curve
+
+![precision-recall curves of the three models on the test part](img/pr_curves.png)
+
+Each line is one model. Start at the top-scored transaction and move the threshold down one distinct score at a time. At each step count the alerts and the frauds among them, then plot recall (frauds flagged / 75) on the x axis against precision (frauds flagged / alerts) on the y axis. The line is drawn as steps because precision only changes when the threshold crosses a transaction. Average precision is the area under this step line.
+
+Hand example (a test in `tests/test_plots.py`): four rows with scores 0.9, 0.8, 0.3, 0.1 and frauds at 0.9 and 0.1. Cutting at 0.9 gives 1 alert, 1 fraud: recall 1/2, precision 1. At 0.8: 2 alerts, 1 fraud, precision 1/2. At 0.3: precision 1/3. At 0.1: all 4 rows, both frauds, recall 1 and precision 1/2. Average precision = 1/2 x 1 + 1/2 x 1/2 = 0.75.
+
+The dashed no-skill line is flat at the fraud rate (0.0013 on the test part). A model that ranks at random has, at any threshold, the same share of fraud among its alerts as in the whole data. On this picture it sits almost on the x axis, which is the point: all three models are far above it. The tests check that the figure has one line per model plus this line and that its height equals the fraud rate.
+
+What the picture adds to the table: the two tree models put a real fraud at the very top and keep precision at 0.97 or more up to 60 percent recall (XGBoost) and 67 percent (random forest). Logistic regression's top two alerts are one fraud and one legit row, so its line starts at precision 0.5. All three fall steeply after about 80 percent recall. Counting down the ranked test rows, 60 of the 75 frauds are caught within the top 113 to 122 alerts, but 70 frauds need 5,554 to 8,861 alerts, depending on the model.
+
+`python -m fraud_triage.plots --data full` trains the three models and saves this figure. The Streamlit page draws the same figure next to the cost curve.
+
 ## 4. Splitting by time
 
 In production a model is trained on the past and used on the future. Shuffling rows before splitting would let the model see transactions from the same hour as the test rows, which makes results look better than they will be. So `split.py` sorts by `Time` and cuts at 60 and 80 percent of the rows: train (170,882 rows, 360 frauds), validation (56,963 rows, 57 frauds), test (56,962 rows, 75 frauds). If several rows share the timestamp at a cut point, they all go to the later part, so no timestamp is split across two parts.

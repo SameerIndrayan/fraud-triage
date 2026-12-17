@@ -15,14 +15,15 @@
     "cost-sensitive threshold selection",
     "time-based validation",
     "CI with GitHub Actions",
-    "bootstrap confidence intervals"
+    "bootstrap confidence intervals",
+    "data visualization"
   ],
   "bullets": [
     "Compared 3 class-weighted fraud models on 284,807 card transactions: PR-AUC 0.806 (95% CI 0.722-0.884) vs 0.0013"
   ],
   "summary": {
     "what": "A fraud alert scorer for the public ULB credit card data that ranks transactions with logistic regression, random forest and XGBoost, judges the ranking with precision-recall measures and picks the alert threshold from money: missed fraud amounts plus a review fee per alert.",
-    "how": "Python with pandas and scikit-learn (class-weighted logistic regression and random forest) and XGBoost with scale_pos_weight, all trained on the same time split (60/20/20) and seed through one model registry. The threshold is chosen on validation with a vectorised cost curve over every distinct score, then frozen and checked on the later test period. Average precision and recall at 90 percent precision get 95 percent intervals from 1,000 stratified bootstrap resamples of the test rows. A Streamlit page shows the cost curve for any fee; SHAP explanations per flagged case are a later planned step.",
+    "how": "Python with pandas and scikit-learn (class-weighted logistic regression and random forest) and XGBoost with scale_pos_weight, all trained on the same time split (60/20/20) and seed through one model registry. The threshold is chosen on validation with a vectorised cost curve over every distinct score, then frozen and checked on the later test period. Average precision and recall at 90 percent precision get 95 percent intervals from 1,000 stratified bootstrap resamples of the test rows. A Streamlit page shows the cost curve for any fee next to the precision-recall curves of all three models with the no-skill line, drawn by one plots module that also saves the README figure; SHAP explanations per flagged case are a later planned step.",
     "hardest": "Keeping the evaluation honest with so few positives: the test part has only 75 frauds and validation 57, and the benchmark showed the validation-chosen threshold beat the 0.5 cut-off only at a $2 fee, losing at $5 and $20. Reporting that instead of tuning on test, and adding stratified bootstrap intervals, which came out 0.16 to 0.21 wide for average precision, wider than the gaps between models.",
     "say": "I built a fraud model on the ULB credit card data where the alert threshold comes from dollars, not from 0.5: a missed fraud costs its amount and every alert costs a review fee. On a later time period a random forest reached 0.806 average precision, XGBoost 0.788 and logistic regression 0.745, against a no-skill line of 0.0013, but the bootstrap 95 percent intervals overlapped (forest 0.722 to 0.884, XGBoost 0.699 to 0.869), so boosting was not shown to be better than a forest. With only 57 validation frauds the cost-optimal threshold was unstable, so I report the gap to the hindsight best instead of hiding it."
   }
