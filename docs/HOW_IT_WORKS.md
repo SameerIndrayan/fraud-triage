@@ -306,3 +306,39 @@ Left: mean |SHAP| of all 29 features. Right: one dot per test transaction for th
 - SHAP explains the model, not fraud. If the model leans on a feature by chance, SHAP shows that lean faithfully.
 - PCA components are uncorrelated over the whole data (largest absolute correlation between two of V1 to V28 on all 284,807 rows is 2e-14), but not within frauds: on the 492 frauds V14 and V12 have an absolute correlation of 0.80 and V4 and V14 of 0.64. When two features move together the model can lean on either, so the credit between V14 and V12 could shift with a different fit.
 - This is one fit (seed 0) on one test period, with no intervals. A different seed or period could swap neighbours in the ranking, especially below the top three, where many features sit within 0.05 of each other.
+
+## 14. Why was this one case flagged? The SHAP waterfall
+
+The global ranking averages over 56,962 rows. An analyst holding one alert needs the same split for that one row: base value plus one push per feature equals that transaction's raw score. `explain.case_explanation(model, row, top_k)` does this:
+
+1. Compute the 29 SHAP values of the row (same TreeExplainer as above).
+2. Sort them by absolute size, largest first. Ties keep the model's column order, so the result is the same every run.
+3. Keep the first `top_k` as `top`; `up` are the positive ones (towards fraud), `down` the negative ones (towards legit). Everything outside the top is summed into one number, `rest`, so the parts still add up: base + sum(top) + rest = raw score.
+
+`explain.waterfall_figure` draws that sum as a walk. The first bar starts at the base value, each next bar starts where the last one ended, red bars go right (towards fraud), blue go left, a grey bar holds the rest, and the last bar ends exactly at the case's score. A fixed note under the chart says that V1 to V28 are PCA components without business meaning.
+
+### Hand example
+
+This is `test_case_from_values_toy_row_by_hand`. Five features with base value 1.0 and SHAP values a = +0.5, b = -2.0, c = +3.0, d = -0.5, e = +0.1, top_k = 3.
+
+- By absolute size: c (3.0), b (2.0), then a and d tie at 0.5; a comes first because it is earlier in the column order, then e (0.1).
+- top = c +3.0, b -2.0, a +0.5. up = c, a. down = b.
+- rest = d + e = -0.5 + 0.1 = -0.4.
+- Raw score = 1.0 + 3.0 - 2.0 + 0.5 - 0.4 = 2.1, a fraud probability of 1 / (1 + e^-2.1) = 0.891.
+
+The waterfall for this row would go 1.0 to 4.0 (c), 4.0 to 2.0 (b), 2.0 to 2.5 (a), 2.5 to 2.1 (other 2 features).
+
+On the real model, `test_case_top_k_largest_and_adds_up_on_flagged_rows` takes the 5 highest scored test rows of the extract and checks for top_k = 1, 5 and 29 that nothing left out of the top is larger in absolute value than what is in it, and that base + SHAP values equals the model's raw score (to 1e-4, float32 trees).
+
+### The highest scored test transaction
+
+`python -m fraud_triage.explain --data full` also explains the test row with the highest score and saves `docs/img/shap_case.png` (table in the README). It is a fraud of 0.01, probability 0.9999, raw score 9.2876 log odds. From the base value 1.6208, V14 alone adds 3.26 of the 7.67 log odds climb, then V10, V4 and V12 add about 1.0 to 1.2 each. V8 (-0.33) and the 21 features outside the top 8 (-0.37 together) pull it back a little.
+
+Two things to notice:
+
+- The amount is 0.01 but `Amount` gives only +0.026 here (27th of 29). In the test part 28 of the 75 frauds are for 1.00 or less, and 6 of the 8 highest scored rows (all frauds) are too. The model flags them through the PCA components, not through the small amount itself.
+- The case pushes are much larger than the global averages (V14 +3.26 here against a mean |SHAP| of 1.38), because this is an extreme row. One case does not tell you how the model treats other cases.
+
+### Limits of the per-case view
+
+Everything in "What SHAP does not tell you" above applies, and one more thing: SHAP splits credit between features that move together. V14 and V12 are correlated 0.80 on frauds, so in a case where both are very low the split of credit between them could come out differently with another fit (not measured here).
