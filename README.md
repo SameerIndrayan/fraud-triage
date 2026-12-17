@@ -55,7 +55,7 @@ flowchart LR
 | `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
 | `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser, `alert_queue` (flagged rows sorted by score) |
 | `src/fraud_triage/capacity.py` | fixed daily alert budget: top N per day by model score or by amount, frauds and fraud dollars caught, deterministic ties, `budget_report` for the benchmark |
-| `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` |
+| `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json`; `saved_parts` scores the committed XGBoost fit `reports/xgboost_full.json` |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line, cost curve with the chosen and 0.5 cut-offs; used by the app and for `docs/img/pr_curves.png` |
 | `src/fraud_triage/explain.py` | SHAP values of the XGBoost model (`shap.TreeExplainer`), mean absolute SHAP ranking of all 29 features, summary figure `docs/img/shap_summary.png` and `reports/shap_global_full.json`; per case top features and waterfall figure `docs/img/shap_case.png` |
 | `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), fraud dollars caught at 50, 100 and 200 alerts a day, timings |
@@ -215,7 +215,7 @@ The same run explains the highest scored test transaction, the first case an ana
 
 ### The alert queue
 
-Below the curves the Streamlit page lists the test transactions flagged at the threshold picked on validation, highest score first, and draws the SHAP waterfall of the picked row (the top alert until one is picked). Numbers from the full data, XGBoost, seed 0, from `cost.alert_queue` on the same fit the page uses (`tests/test_app.py::test_queue_numbers_in_readme` recomputes them):
+Below the curves the Streamlit page lists the test transactions flagged at the threshold picked on validation, highest score first, and draws the SHAP waterfall of the picked row (the top alert until one is picked). Numbers from the full data, XGBoost, seed 0, from `cost.alert_queue` on the same fit the page uses (`tests/test_app.py::test_queue_numbers_in_readme` recomputes them). That fit is committed as `reports/xgboost_full.json` because XGBoost's row and column sampling give a different model on Linux than on the macOS machine that made the README, even with seed 0; a test checks it reproduces the benchmark's XGBoost thresholds and costs:
 
 | review fee | threshold | alerts in queue | frauds among them | share fraud |
 |---|---|---|---|---|
@@ -241,6 +241,7 @@ python -m fraud_triage.pipeline --data full    # writes reports/results_full.jso
 python -m fraud_triage.bench --data full --windows 3   # prints the tables above
 python -m fraud_triage.plots --data full       # saves docs/img/pr_curves.png
 python -m fraud_triage.explain --data full     # saves docs/img/shap_summary.png, docs/img/shap_case.png and reports/shap_global_full.json
+python scripts/save_model.py                   # refits the seed 0 XGBoost and saves reports/xgboost_full.json for the page
 streamlit run app/app.py                       # the page in the screenshot
 ```
 
@@ -255,7 +256,7 @@ The screenshot was taken with `python scripts/screenshot.py http://localhost:850
 - The cost model is simple: a flagged fraud is assumed to be fully stopped, a missed fraud costs its full amount, and every review costs the same fee. Chargeback fees, customer friction from false alarms and partial recovery are left out.
 - The currency of `Amount` is not stated by the dataset authors; it is shown as dollars only for readability.
 - The three models use fixed settings (no hyperparameter search), so the comparison is between reasonable defaults, not tuned models.
-- The Streamlit page draws the precision-recall curves of all three models, but its cost curve and headline costs are for XGBoost only. It trains the three models each time it starts (fit times are in Results) instead of loading saved ones.
+- The Streamlit page draws the precision-recall curves of all three models, but its cost curve and headline costs are for XGBoost only. On the full data it loads the committed XGBoost fit but still trains logistic regression and the random forest each time it starts (fit times are in Results).
 - The threshold chosen on validation is not stable (see the stability table in Results). The smoothed choice helped in 3 of 9 cases on the main test period; the rolling windows report only the plain choice.
 - The test part covers hours 40.3 to 48.0, which is all inside day 1, so a budget of N per day is spent on 7.7 hours of transactions. A team that reviews N cases over a full 24 hours would see about three times as many transactions per review slot, so the shares above are likely higher than a real daily budget of the same size would give. The budget comparison has no intervals and is not repeated on the rolling windows.
 - The rolling windows share data: window k's test block is window k + 1's validation block, and the training parts overlap, so the three windows are not independent samples. Window 1 trains on only 56,959 rows (157 frauds). The windows have no bootstrap intervals.

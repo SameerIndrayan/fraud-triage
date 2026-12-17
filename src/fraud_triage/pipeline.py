@@ -16,6 +16,7 @@ from fraud_triage.split import rolling_windows, time_split
 
 REPORTS = data.REPO_ROOT / "reports"
 FEES = (2.0, 5.0, 20.0)
+XGB_FULL = REPORTS / "xgboost_full.json"  # the seed 0 full data fit behind the readme numbers, committed
 
 
 def _breakdown(c: cost.CostBreakdown) -> dict:
@@ -104,6 +105,15 @@ def score_parts(df: pd.DataFrame, seed: int = 0, name: str = "xgboost"):
     """split by time and score one model, the app uses this with xgboost"""
     sp = time_split(df)
     model, val, test = score_split(sp, name, seed)
+    return sp, model, val, test
+
+
+def saved_parts(df: pd.DataFrame, path: Path = XGB_FULL):
+    """same as score_parts for xgboost but with the committed fit instead of a new one"""
+    sp = time_split(df)
+    model = models.load_xgboost(path)  # a refit on linux is a different model, xgboost row and column sampling depend on the c++ std lib
+    val = sp.val.assign(score=models.score(model, sp.val))
+    test = sp.test.assign(score=models.score(model, sp.test))
     return sp, model, val, test
 
 

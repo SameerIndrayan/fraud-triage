@@ -364,3 +364,9 @@ The table shows test row, hour, amount, score and the true label. Picking a row 
 At the default $5 fee the validation threshold is 0.1287 and the test queue has 203 alerts, 62 of them frauds (30.5 percent); at $20 it is 0.9676 with 62 alerts, 56 of them frauds (90.3 percent). The first 41 alerts are all frauds. The 42nd is legit: 0.77 at hour 45.1, score 0.9972, and its waterfall is led by V14 +3.27, V4 +1.28 and V10 +0.95, the same features that lead the top fraud's waterfall. This is the limit of the per-case view: the chart shows why the model was sure, and here the model was sure and wrong, with nothing in the PCA components to warn the analyst.
 
 The label column is there to judge the model on past data. A live queue would not have it.
+
+### Why the page loads a saved model
+
+XGBoost with `subsample=0.8` and `colsample_bytree=0.8` draws which rows and columns each tree sees from a random generator. Seed 0 fixes the generator, but the draws go through the C++ standard library, and the macOS and Linux builds use different ones, so the same seed gives a different model. On the Linux CI runner a fresh fit picked 0.0974 at $2 (226 alerts, 63 frauds) and 0.977 at $5 and $20 (60 alerts, 55 frauds), not the numbers above. Neither fit is wrong, they are two draws, which is one more reason to read the queue numbers as one example and not as a property of XGBoost.
+
+So the fit behind the README is saved with `model.save_model` as `reports/xgboost_full.json` (`python scripts/save_model.py`). That file holds the trees themselves, and scoring with fixed trees is just adding up leaf values, so it gives the same scores on any machine. The page and the full data tests load it. A full data test checks that it picks the same validation thresholds and has the same test alerts, frauds caught and cost at all three fees as `reports/benchmark.json`.

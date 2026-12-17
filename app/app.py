@@ -18,7 +18,10 @@ def load_scores():
     sp = time_split(df)  # one split so all three models are scored on the same test rows
     test_scores = {}
     for name in models.BUILDERS:
-        model, val_m, test_m = pipeline.score_split(sp, name)
+        if name == "xgboost" and source == "full" and pipeline.XGB_FULL.exists():
+            _, model, val_m, test_m = pipeline.saved_parts(df)  # the committed fit, so the page matches the readme on any os
+        else:
+            model, val_m, test_m = pipeline.score_split(sp, name)
         test_scores[name] = test_m["score"].to_numpy()
         if name == "xgboost":
             xgb, val, test = model, val_m, test_m  # the cost view and shap stay on xgboost

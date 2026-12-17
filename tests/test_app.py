@@ -67,7 +67,7 @@ def test_selecting_a_queue_row_draws_its_waterfall():
 @pytest.mark.full_data
 def test_top_of_queue_is_the_case_in_the_readme(full):
     saved = json.loads((Path(APP).parents[1] / "reports" / "shap_global_full.json").read_text())
-    at = AppTest.from_file(APP, default_timeout=120).run()  # the app reads the full file when it is there
+    at = AppTest.from_file(APP, default_timeout=600).run()  # reads the full file and still fits the forest and logistic on it, over 120 s on a 4 core ci runner
     assert not at.exception
     top = at.dataframe[0].value.iloc[0]
     assert int(top["row"]) == saved["top_case"]["test_row"]  # same transaction explain.py drew for docs/img/shap_case.png
@@ -78,7 +78,7 @@ def test_top_of_queue_is_the_case_in_the_readme(full):
 def test_queue_numbers_in_readme(full):
     from fraud_triage import cost, explain, pipeline
 
-    _, model, val, test = pipeline.score_parts(full)  # same xgboost fit and seed as the page
+    _, model, val, test = pipeline.saved_parts(full)  # the committed seed 0 fit the page loads, a linux refit differs
     rows = {}
     for fee in (2, 5, 20):
         t = cost.best_threshold(val["Class"], val["score"], val["Amount"], fee).threshold
@@ -93,3 +93,19 @@ def test_queue_numbers_in_readme(full):
     case = explain.case_explanation(model, test.iloc[int(first_legit["row"])])
     assert case.top.index[:3].tolist() == ["V14", "V4", "V10"]
     assert case.top.iloc[:3].round(2).tolist() == [3.27, 1.28, 0.95]
+
+
+@pytest.mark.full_data
+def test_saved_xgboost_is_the_benchmark_fit(full):
+    from fraud_triage import cost, pipeline
+
+    saved = json.loads((Path(APP).parents[1] / "reports" / "benchmark.json").read_text())
+    xgb = next(m for m in saved["models"] if m["model"] == "xgboost")
+    _, _, val, test = pipeline.saved_parts(full)
+    for c in xgb["costs"]:
+        t = cost.best_threshold(val["Class"], val["score"], val["Amount"], c["fee"]).threshold
+        assert t == pytest.approx(c["val_threshold"], abs=1e-6)  # same threshold the benchmark picked on validation
+        on_test = cost.cost_at(test["Class"], test["score"], test["Amount"], t, c["fee"])
+        assert on_test.alerts == c["test_at_val_threshold"]["alerts"]
+        assert on_test.caught_frauds == c["test_at_val_threshold"]["caught_frauds"]
+        assert on_test.total == pytest.approx(c["test_at_val_threshold"]["total"], abs=1e-6)
