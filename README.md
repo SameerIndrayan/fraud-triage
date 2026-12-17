@@ -2,7 +2,7 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, and a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day. The plan for the rest (SHAP charts per case, the budget view in the app) is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, and a global SHAP ranking of the features behind the XGBoost score. The plan for the rest (SHAP charts per flagged case, the budget view in the app) is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
 
@@ -19,6 +19,7 @@ A fraud team can only review so many alerts, and only about 0.17 percent of tran
 5. Measure how stable that choice is: resample the validation rows 1,000 times, let each resample pick its own cheapest threshold and apply each one to test. Next to the plain choice, report a smoothed choice: the number of alerts with the lowest mean cost over the resamples.
 6. Repeat the whole thing on three forward time windows: cut the timeline into five blocks of equal rows, then train on blocks 1 to k, pick the threshold on block k + 1 and test on block k + 2, for k = 1, 2, 3. Each model is refit per window. This checks whether the model ranking and the cost savings hold on more than one test period.
 7. For a team with a fixed number of analysts instead of a fee per alert: take the day from `Time` (seconds / 86400), review the N highest scores of each day and compare with reviewing the N largest amounts, in frauds and fraud dollars caught. Ties go to the earlier transaction. `capacity.py` has this with hand-checked tests, and the benchmark reports it at 50, 100 and 200 a day on the test part.
+8. Explain the XGBoost score with SHAP (`shap.TreeExplainer`, exact for trees): every test transaction's log odds score is split into a base value plus one contribution per feature, and the mean absolute contribution ranks all 29 features. A test checks that the parts add back up to the model's raw score.
 
 How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). Data source and licence: [docs/DATA.md](docs/DATA.md).
 
@@ -40,6 +41,8 @@ flowchart LR
     F --> P
     P --> H[app/app.py<br/>Streamlit page]
     P --> I[docs/img/pr_curves.png]
+    D --> S[explain.py<br/>SHAP values, global ranking]
+    S --> J[docs/img/shap_summary.png]
 ```
 
 | module | job |
@@ -52,6 +55,7 @@ flowchart LR
 | `src/fraud_triage/capacity.py` | fixed daily alert budget: top N per day by model score or by amount, frauds and fraud dollars caught, deterministic ties, `budget_report` for the benchmark |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line, cost curve with the chosen and 0.5 cut-offs; used by the app and for `docs/img/pr_curves.png` |
+| `src/fraud_triage/explain.py` | SHAP values of the XGBoost model (`shap.TreeExplainer`), mean absolute SHAP ranking of all 29 features, summary figure `docs/img/shap_summary.png` and `reports/shap_global_full.json` |
 | `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), fraud dollars caught at 50, 100 and 200 alerts a day, timings |
 | `app/app.py` | Streamlit page |
 
@@ -165,6 +169,25 @@ What these numbers say, plainly:
 
 The full output is saved in [reports/benchmark.json](reports/benchmark.json). CI runs the same benchmark with the three windows on every push and pull request (it prints the tables but does not rewrite the README).
 
+### Which features drive the XGBoost score
+
+From `python -m fraud_triage.explain --data full`: the XGBoost model fit on the train part (seed 0, the same fit as the benchmark), explained on all 56,962 test transactions (75 frauds). SHAP values are in log odds. For every test row the base value (1.6208) plus the 29 SHAP values matched the model's raw log odds score to within 1.3e-05 (float32 rounding). The full ranking is in [reports/shap_global_full.json](reports/shap_global_full.json).
+
+| rank | feature | mean abs SHAP | share of total | mean SHAP on frauds | mean SHAP on legit |
+|---|---|---|---|---|---|
+| 1 | V4 | 1.4879 | 13.1% | +0.726 | -1.342 |
+| 2 | V14 | 1.3761 | 12.1% | +2.493 | -1.207 |
+| 3 | V12 | 1.0696 | 9.4% | +0.433 | -1.044 |
+| 4 | V11 | 0.6771 | 6.0% | +0.003 | -0.649 |
+| 5 | V10 | 0.6135 | 5.4% | +0.826 | -0.590 |
+| 11 | Amount | 0.3134 | 2.8% | -0.137 | -0.283 |
+
+![SHAP summary of the XGBoost model on the test part: mean absolute SHAP of all 29 features, and per transaction SHAP values of the top 10 coloured by feature value](docs/img/shap_summary.png)
+
+- Three PCA components (V4, V14, V12) carry 34.7 percent of the total push and the top six 51.4 percent; the last one, V15, carries 1.0 percent. `Amount` is 11th.
+- The global ranking is mostly about legit transactions, because 56,887 of the 56,962 rows are legit. The base value 1.6208 is a fraud probability of 0.835, since `scale_pos_weight` trained the trees on data weighted to about half fraud, so for a legit row almost every feature has to push the score down. V14 is the clearest fraud signal: on frauds it adds +2.493 on average, and in the right panel low V14 values (light dots) sit on the fraud side.
+- V11 ranks 4th but averages +0.003 on frauds: it does not push frauds up, it pushes most legit rows down (-0.649 on average), which still separates the two. A high global rank does not say a feature raises fraud scores; a per-case chart (next roadmap item) is the place to see what pushed a single alert up.
+
 ## How to run
 
 Python 3.11.
@@ -179,6 +202,7 @@ pytest -q                                      # tests use the committed extract
 python -m fraud_triage.pipeline --data full    # writes reports/results_full.json and test scores for each model
 python -m fraud_triage.bench --data full --windows 3   # prints the tables above
 python -m fraud_triage.plots --data full       # saves docs/img/pr_curves.png
+python -m fraud_triage.explain --data full     # saves docs/img/shap_summary.png and reports/shap_global_full.json
 streamlit run app/app.py                       # the page in the screenshot
 ```
 
@@ -188,7 +212,7 @@ The screenshot was taken with `python scripts/screenshot.py http://localhost:850
 
 ## Limitations
 
-- `V1` to `V28` are anonymised PCA components. A model explanation can say which component pushed a score up, but not a business reason such as "new merchant".
+- `V1` to `V28` are anonymised PCA components. A model explanation can say which component pushed a score up, but not a business reason such as "new merchant". The SHAP ranking is for one XGBoost fit (seed 0) on one test period and has no intervals; SHAP shows what the model uses, not what causes fraud.
 - Two days of data from 2013, one card issuer's customers in Europe. The test part has 75 frauds, so every number above has wide uncertainty. Intervals are given for average precision and recall at 90 percent precision; the cost numbers have no intervals, only the spread of the test cost over resampled validation choices. The bootstrap resamples rows of one fixed test period, so it measures sampling noise within those hours, not drift to a later period.
 - The cost model is simple: a flagged fraud is assumed to be fully stopped, a missed fraud costs its full amount, and every review costs the same fee. Chargeback fees, customer friction from false alarms and partial recovery are left out.
 - The currency of `Amount` is not stated by the dataset authors; it is shown as dollars only for readability.

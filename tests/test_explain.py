@@ -111,3 +111,20 @@ def test_saved_full_ranking_is_sorted_and_complete():
     vals = [r["mean_abs_shap"] for r in out["ranking"]]
     assert vals == sorted(vals, reverse=True)
     assert sorted(r["feature"] for r in out["ranking"]) == sorted(models.MODEL_FEATURES)
+
+
+def test_readme_shap_table_matches_saved_json():
+    out = json.loads((REPORTS / "shap_global_full.json").read_text())
+    by_feat = {r["feature"]: r for r in out["ranking"]}
+    text = (REPORTS.parent / "README.md").read_text()
+    lines = text.split("### Which features drive the XGBoost score")[1].splitlines()
+    rows = [ln.strip("|").split("|") for ln in lines if ln.startswith("| ") and ln[2].isdigit()]
+    assert len(rows) == 6
+    for cells in rows:
+        rank, feat, mean_abs, share, fraud, legit = (c.strip() for c in cells)
+        r = by_feat[feat]
+        assert int(rank) == r["rank"]
+        assert mean_abs == f"{r['mean_abs_shap']:.4f}"
+        assert share == f"{r['share']:.1%}"
+        assert fraud == f"{r['mean_shap_fraud']:+.3f}" and legit == f"{r['mean_shap_legit']:+.3f}"
+    assert f"base value ({out['base_value']:.4f})" in text  # quoted base value is the saved one
