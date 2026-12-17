@@ -170,3 +170,35 @@ def test_budget_numbers_in_readme(full):
     steps = range(10, 1001, 10)  # every slider position
     first = next(n for n in steps if capacity.budget(test, n, "amount").caught_frauds)
     assert first == 220  # the 1504.93 fraud is the 219th largest test amount
+
+
+def _page_on_extract(monkeypatch, reports):
+    monkeypatch.setattr(data, "RAW_PATH", reports / "no_full_file.parquet")  # force the extract so this runs the same everywhere
+    monkeypatch.setenv("FRAUD_TRIAGE_REPORTS", str(reports))  # page looks for reports/app_extract here
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    return at
+
+
+def test_page_loads_the_saved_artifact_and_shows_the_same_numbers(monkeypatch, tmp_path):
+    from fraud_triage import artifact
+
+    trained = _page_on_extract(monkeypatch, tmp_path / "empty")
+    assert trained.sidebar.caption[0].value.startswith("models: trained (no saved artifact)")
+    artifact.save(artifact.build(data.load_extract(), "extract"), tmp_path / "saved" / "app_extract")
+    loaded = _page_on_extract(monkeypatch, tmp_path / "saved")
+    assert loaded.sidebar.caption[0].value == "models: loaded app_extract"
+    assert [m.value for m in loaded.metric] == [m.value for m in trained.metric]  # every headline number the same
+    assert loaded.dataframe[0].value.equals(trained.dataframe[0].value)  # same alert queue row for row
+
+
+def test_page_retrains_when_the_saved_checksum_does_not_match(monkeypatch, tmp_path):
+    from fraud_triage import artifact
+
+    folder = artifact.save(artifact.build(data.load_extract(), "extract"), tmp_path / "app_extract")
+    meta = json.loads((folder / artifact.META).read_text())
+    meta["data_sha256"] = "f" * 64  # as if saved from another copy of the data
+    (folder / artifact.META).write_text(json.dumps(meta))
+    at = _page_on_extract(monkeypatch, tmp_path)
+    assert at.sidebar.caption[0].value.startswith("models: trained (data_sha256 differs)")
+    assert "python -m fraud_triage.pipeline --data extract" in at.sidebar.caption[0].value
