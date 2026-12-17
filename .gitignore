@@ -4,7 +4,8 @@ __pycache__/
 .pytest_cache/
 # full dataset is about 70 mb, fetched by scripts/fetch_data.py
 data/raw/
-# model artifacts are rebuilt by the pipeline
-reports/*.joblib
+# pipeline outputs are rebuilt on each run, only the benchmark summary is kept
+reports/*
+!reports/benchmark.json
 .jobmax_issues.json
 .DS_Store
