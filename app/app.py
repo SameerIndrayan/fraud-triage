@@ -1,9 +1,9 @@
-"""streamlit page: pick a review fee, see the cost curve and the threshold it implies"""
+"""streamlit page: pick a review fee, see the cost curve, the threshold it implies and the alerts it raises"""
 
 import numpy as np
 import streamlit as st
 
-from fraud_triage import cost, data, evaluate, models, pipeline, plots
+from fraud_triage import cost, data, evaluate, explain, models, pipeline, plots
 from fraud_triage.split import time_split
 
 st.set_page_config(page_title="fraud-triage", layout="wide")
@@ -18,14 +18,14 @@ def load_scores():
     sp = time_split(df)  # one split so all three models are scored on the same test rows
     test_scores = {}
     for name in models.BUILDERS:
-        _, val_m, test_m = pipeline.score_split(sp, name)
+        model, val_m, test_m = pipeline.score_split(sp, name)
         test_scores[name] = test_m["score"].to_numpy()
         if name == "xgboost":
-            val, test = val_m, test_m  # the cost view stays on xgboost
-    return source, val, test, test_scores
+            xgb, val, test = model, val_m, test_m  # the cost view and shap stay on xgboost
+    return source, xgb, val, test, test_scores
 
 
-source, val, test, test_scores = load_scores()
+source, xgb, val, test, test_scores = load_scores()
 st.title("fraud-triage: cost-aware alert threshold")
 if source == "extract":
     st.warning("running on the small test extract (fraud rate inflated to about 8 percent). "
@@ -54,3 +54,29 @@ left.subheader("XGBoost cost on test")
 left.pyplot(plots.cost_curve_figure(curve, chosen.threshold, 0.5))
 right.subheader("precision-recall on test, all models")
 right.pyplot(plots.pr_curve_figure(test_scores, test["Class"]))
+
+st.subheader("alert queue on test")
+queue = cost.alert_queue(test, chosen.threshold)  # empty when validation says flag nothing
+if queue.empty:
+    st.info("at this fee the cheapest choice on validation is to flag nothing, so there is no queue")
+else:
+    st.caption(f"{len(queue)} alerts at threshold {chosen.threshold:.4f}, highest score first. "
+               "fraud is the true label, which an analyst would only learn after review. "
+               "pick a row to see why the model flagged it")
+    picked = st.dataframe(
+        queue, key="queue", on_select="rerun", selection_mode="single-row", hide_index=True,
+        column_config={
+            "row": st.column_config.NumberColumn("test row", help="position in the time sorted test part"),
+            "hour": st.column_config.NumberColumn("hour", format="%.2f"),
+            "amount": st.column_config.NumberColumn("amount", format="%.2f"),
+            "score": st.column_config.NumberColumn("score", format="%.4f"),
+        },
+    )
+    rows = picked.selection.rows
+    i = rows[0] if rows and rows[0] < len(queue) else 0  # nothing picked or a stale pick after the fee moved falls back to the top alert
+    case_row = queue.iloc[i]
+    case = explain.case_explanation(xgb, test.iloc[int(case_row["row"])])
+    st.subheader(f"why alert {i + 1} of {len(queue)} was flagged")
+    st.pyplot(explain.waterfall_figure(case, title=(
+        f"test row {int(case_row['row'])}: amount {case_row['amount']:.2f}, "
+        f"{'fraud' if case_row['fraud'] else 'legit'}, fraud probability {case.probability:.4f}")))

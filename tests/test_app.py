@@ -1,4 +1,8 @@
+import json
+import re
 from pathlib import Path
+
+import pytest
 
 from streamlit.testing.v1 import AppTest
 
@@ -21,7 +25,50 @@ def test_app_renders_metrics_and_reacts_to_fee():
 def test_app_shows_cost_curve_next_to_pr_curves():
     at = AppTest.from_file(APP, default_timeout=120).run()
     assert not at.exception
-    assert [h.value for h in at.subheader] == ["XGBoost cost on test", "precision-recall on test, all models"]
+    assert [h.value for h in at.subheader][:2] == ["XGBoost cost on test", "precision-recall on test, all models"]
     left, right = at.columns[-2:]  # the two chart columns come after the four metric columns
     for col in (left, right):
         assert [x.type for x in col.children.values()] == ["subheader", "image"]  # a title and the figure in each
+
+
+def _alerts_in_caption(at):
+    cap = at.caption[0].value  # the summary line under the metrics, built from cost.cost_at
+    return int(re.search(r"(\d+) alerts", cap).group(1))
+
+
+def test_alert_queue_has_one_row_per_alert_sorted_by_score():
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    for fee in (None, 20.0):  # default fee and a dearer one that moves the threshold
+        if fee is not None:
+            at.sidebar.slider[0].set_value(fee).run()
+            assert not at.exception
+        q = at.dataframe[0].value
+        assert list(q.columns) == ["row", "hour", "amount", "score", "fraud"]
+        assert len(q) == _alerts_in_caption(at)  # one table row per alert at the chosen threshold
+        assert q["score"].is_monotonic_decreasing  # highest score on top
+        assert q["row"].is_unique
+
+
+def test_selecting_a_queue_row_draws_its_waterfall():
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    n = len(at.dataframe[0].value)
+    assert at.subheader[-1].value == f"why alert 1 of {n} was flagged"  # top alert shown before any pick
+    pick = min(3, n - 1)
+    at.session_state["queue"] = {"selection": {"rows": [pick], "columns": []}}  # what a click on the row sends
+    at.run()
+    assert not at.exception
+    assert at.subheader[-1].value == f"why alert {pick + 1} of {n} was flagged"
+    tail = [e.type for e in at.main][-3:]
+    assert tail == ["dataframe", "subheader", "image"]  # the waterfall image comes right after its heading
+
+
+@pytest.mark.full_data
+def test_top_of_queue_is_the_case_in_the_readme(full):
+    saved = json.loads((Path(APP).parents[1] / "reports" / "shap_global_full.json").read_text())
+    at = AppTest.from_file(APP, default_timeout=120).run()  # the app reads the full file when it is there
+    assert not at.exception
+    top = at.dataframe[0].value.iloc[0]
+    assert int(top["row"]) == saved["top_case"]["test_row"]  # same transaction explain.py drew for docs/img/shap_case.png
+    assert top["amount"] == pytest.approx(saved["top_case"]["amount"])
