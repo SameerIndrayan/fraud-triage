@@ -203,3 +203,20 @@ def test_waterfall_bars_walk_from_base_to_score(fitted):
     assert any(explain.CASE_NOTE == t.get_text() for t in fig.texts)  # the pca note is on the figure
     full = explain.waterfall_figure(explain.case_explanation(model, row, top_k=29))
     assert len(full.axes[0].patches) == 29  # no other bar when every feature is shown
+
+
+def test_readme_case_table_matches_saved_json():
+    out = json.loads((REPORTS / "shap_global_full.json").read_text())
+    case = out["top_case"]
+    text = (REPORTS.parent / "README.md").read_text()
+    part = text.split("### Why one alert was flagged")[1].split("## How to run")[0]
+    rows = [ln.strip("|").split("|") for ln in part.splitlines() if ln.startswith("| V")]
+    assert len(rows) == case["top_k"] == 8
+    for cells, saved in zip(rows, case["top"]):
+        feat, value, shap_v = (c.strip() for c in cells)
+        assert feat == saved["feature"]
+        assert value == f"{saved['value']:+.3f}" and shap_v == f"{saved['shap']:+.4f}"
+    assert f"| other 21 features | | {case['rest']:+.4f} |" in part
+    assert f"raw score {case['raw_score']:.4f} log odds" in part
+    assert case["is_fraud"] and f"fraud of {case['amount']:.2f}" in part
+    assert abs(case["raw_score"] - case["model_margin"]) < 1e-4  # saved shap parts add up to what the model said
