@@ -431,3 +431,26 @@ The page never writes the folder itself. Only the pipeline does, so a page start
 Measured on one machine (Apple M3 Ultra, 28 cores) with the full data. The folder is 33 MB, almost all of it the two scored frames. Reading the parquet file, hashing the data (0.02 s) and loading the folder (0.05 s) replace a 6.7 s training run. The first page render through Streamlit's test runner took 2.2 s with the folder and 8.8 s without. On a 4-core CI runner the forest alone took over 120 s, so the gap there is larger. The scores loaded from the folder are identical to a fresh build, and the XGBoost scores are identical to `pipeline.saved_parts`, so every number in the README stays the same.
 
 The folder is not committed (it is 33 MB and rebuilt by one command). On a fresh clone or on CI the page trains, as it did before.
+
+## 18. Reading the cost curve chart
+
+The first version of the chart drew total cost against the threshold. On the full data at a fee of 5, flagging all 56,962 test rows costs 56,962 x 5 = 284,810, and that end set the top of the y axis. The cheapest point (2,963.27) then sat at about 1 percent of the axis height, so the part that matters was a flat line near zero.
+
+The chart now does three things differently (`plots.cost_curve_figure`):
+
+- **x is the number of alerts, on a log scale.** Alerts are what an analyst feels, and a log axis gives as much room to 1 to 10 alerts as to 100 to 1,000. Flagging nothing (0 alerts) has no place on a log axis, so it is drawn as a dotted flat line at its cost instead. The top axis carries the score cut-off that raises 1, 10, 100, 1,000 alerts, so the threshold is still readable.
+- **y is clipped to the useful region.** The top is 15 percent above the dearer of "flag nothing" and the three marked points. Anything above flagging nothing is a threshold nobody should pick. The bottom is the minimum minus 30 percent of the gap from the minimum to the top, never below zero. The x axis runs to 1.5 times the largest alert count still under the top.
+- **three points are marked**, each with its own colour and marker shape: the 0.5 cut-off (grey square), the threshold chosen on validation (red circle) and the hindsight best on test (black diamond). Their legend lines give the alerts, the cut-off and the cost.
+
+`plots.cost_marks` finds the marked points on the test curve. A threshold t flags every row with score at or above t, so it lands on the lowest cut-off of the curve that is still at or above t: that point has the same alerts and cost as `cost.cost_at(t)`. The hindsight best is the cheapest point of the curve with the same tie rule as `cost.best_threshold` (fewer alerts on a tie). The legend shows the threshold as it was picked (0.5, 0.1287), not the test score it lands on.
+
+Hand example (in `tests/test_plots.py`): the 8-row table from section 8 at a fee of 50. The costs from flag nothing down to flag all 8 are 460, 410, 460, 490, 540, 290, 340, 390, 400.
+
+- 0.5 lands on the 4 rows down to 0.60: 340 missed + 4 x 50 = 540.
+- A validation choice of 0.40 flags 5 rows: 40 missed + 5 x 50 = 290, which is also the hindsight best.
+- y top = 1.15 x max(460, 540) = 621. y bottom = 290 - 0.3 x (621 - 290) = 190.7.
+- Every cut-off costs at most 621, so x runs to min(1.5 x 8, 1.05 x 8) = 8.4 alerts.
+
+On the full data at a fee of 5 (`python -m fraud_triage.plots --data full`, saved as `docs/img/cost_curve.png`) the chart shows the y range 1,186 to 8,889 and alerts 0.8 to 2,151. Only 1,388 of the 53,603 points on the test curve (2.6 percent) cost less than the top, which is why clipping changes the picture so much. The three marks read off the chart are the same numbers as the README cost table: 0.5 gives 92 alerts for 3,096.05, the validation choice 203 alerts for 3,383.09, and the hindsight best 65 alerts for 2,963.27. A test checks this for all three fees against `reports/benchmark.json`.
+
+What the chart makes visible: the curve falls in a few big steps between 10 and 65 alerts (each step is a large fraud being caught), then climbs slowly as every extra alert adds 5 but rarely a fraud. The validation choice sits on that slow climb, 138 alerts past the dip, which is the 419.82 gap in the README table. The dip itself is one alert wide: 64 alerts cost 3,954.54 and the 65th is a fraud of 996.27, so the cost drops by 996.27 - 5 to 2,963.27. A cut-off one test row higher would miss it, which is why the hindsight best is not something validation can be expected to find.
