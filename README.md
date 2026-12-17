@@ -2,9 +2,9 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models and bootstrap intervals. The plan for the rest (daily alert budget, SHAP charts per case) is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals and precision-recall curves. The plan for the rest (daily alert budget, SHAP charts per case) is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-![streamlit page with the review fee slider, headline costs and the test cost curve](docs/img/app_cost_curve.png)
+![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
 
 ## Problem
 
@@ -31,7 +31,10 @@ flowchart LR
     D --> F[cost.py<br/>cost curve, cheapest threshold on validation]
     E --> G[pipeline.py / bench.py<br/>test report, timings]
     F --> G
-    F --> H[app/app.py<br/>Streamlit page]
+    E --> P[plots.py<br/>PR curves, cost curve]
+    F --> P
+    P --> H[app/app.py<br/>Streamlit page]
+    P --> I[docs/img/pr_curves.png]
 ```
 
 | module | job |
@@ -42,6 +45,7 @@ flowchart LR
 | `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
 | `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` |
+| `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line, cost curve with the chosen and 0.5 cut-offs; used by the app and for `docs/img/pr_curves.png` |
 | `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, timings |
 | `app/app.py` | Streamlit page |
 
@@ -63,6 +67,10 @@ Full data, test part = last 20 percent of the timeline: 56,962 transactions, 75 
 | XGBoost | 0.7882 | 0.699 to 0.869 | 0.0013 | 0.7467 | 0.520 to 0.840 | 0.5310 |
 
 Intervals: 2.5 and 97.5 percentiles over 1,000 stratified bootstrap resamples of the test rows (seed 0).
+
+![precision-recall curves of logistic regression, random forest and XGBoost on the test part, with the no-skill line at the fraud rate](docs/img/pr_curves.png)
+
+Made with `python -m fraud_triage.plots --data full`. The no-skill line (0.0013) sits almost on the x axis. All three curves fall steeply after about 80 percent recall: 60 of the 75 test frauds are in the top 113 to 122 alerts, 70 need 5,554 to 8,861. How to read the curve: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#the-precision-recall-curve).
 
 Costs with the XGBoost scores (the bench prints the same table for the other two models):
 
@@ -97,6 +105,7 @@ python scripts/fetch_data.py                   # downloads about 70 MB from Open
 pytest -q                                      # tests use the committed extract, the full_data ones run when the file is present
 python -m fraud_triage.pipeline --data full    # writes reports/results_full.json and test scores for each model
 python -m fraud_triage.bench --data full       # prints the tables above
+python -m fraud_triage.plots --data full       # saves docs/img/pr_curves.png
 streamlit run app/app.py                       # the page in the screenshot
 ```
 
@@ -111,5 +120,5 @@ The screenshot was taken with `python scripts/screenshot.py http://localhost:850
 - The cost model is simple: a flagged fraud is assumed to be fully stopped, a missed fraud costs its full amount, and every review costs the same fee. Chargeback fees, customer friction from false alarms and partial recovery are left out.
 - The currency of `Amount` is not stated by the dataset authors; it is shown as dollars only for readability.
 - The three models use fixed settings (no hyperparameter search), so the comparison is between reasonable defaults, not tuned models.
-- The Streamlit page still shows XGBoost only.
+- The Streamlit page draws the precision-recall curves of all three models, but its cost curve and headline costs are for XGBoost only. It trains the three models each time it starts (fit times are in Results) instead of loading saved ones.
 - The threshold chosen on validation was not stable at fees of 5 and 20 (see Results).
