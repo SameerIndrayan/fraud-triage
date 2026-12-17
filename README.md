@@ -2,7 +2,7 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models. The plan for the rest (bootstrap intervals, daily alert budget, SHAP charts per case) is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models and bootstrap intervals. The plan for the rest (daily alert budget, SHAP charts per case) is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![streamlit page with the review fee slider, headline costs and the test cost curve](docs/img/app_cost_curve.png)
 
@@ -14,7 +14,7 @@ A fraud team can only review so many alerts, and only about 0.17 percent of tran
 
 1. Split the two days of transactions by time: the first 60 percent of rows for training, the next 20 percent for validation, the last 20 percent for test. Nothing is shuffled, so the model is always tested on transactions that happened after the ones it learned from.
 2. Train three models on the same training part with the same seed, each weighted so the rare class is not ignored: logistic regression (standardised features, `class_weight='balanced'`), random forest (`class_weight='balanced_subsample'`) and XGBoost (`scale_pos_weight` = legit-to-fraud ratio of the training part). The two baselines show whether boosting is worth its extra complexity. `Time` is not used as a feature.
-3. Judge the ranking with precision-recall measures (average precision, recall at 90 percent precision, precision at 80 percent recall), compared with the no-skill line, which equals the fraud rate.
+3. Judge the ranking with precision-recall measures (average precision, recall at 90 percent precision, precision at 80 percent recall), compared with the no-skill line, which equals the fraud rate. Average precision and recall at 90 percent precision get a 95 percent interval from 1,000 bootstrap resamples of the test rows, drawn separately for frauds and legit rows so every resample has all 75 frauds.
 4. Put a price on each threshold: cost = sum of the amounts of frauds that were not flagged + review fee x number of alerts. The cheapest threshold is found on validation only, then applied unchanged to test and compared with the 0.5 cut-off and with flagging nothing.
 
 How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). Data source and licence: [docs/DATA.md](docs/DATA.md).
@@ -27,7 +27,7 @@ flowchart LR
     B --> X[data/extract<br/>committed test extract]
     B --> C[split.py<br/>time ordered 60/20/20]
     C --> D[models.py<br/>logistic, random forest, XGBoost]
-    D --> E[evaluate.py<br/>average precision, recall at precision]
+    D --> E[evaluate.py<br/>average precision, recall at precision,<br/>bootstrap intervals]
     D --> F[cost.py<br/>cost curve, cheapest threshold on validation]
     E --> G[pipeline.py / bench.py<br/>test report, timings]
     F --> G
@@ -39,10 +39,10 @@ flowchart LR
 | `src/fraud_triage/data.py` | download the parquet file, check 284,807 rows and 492 frauds, load the extract |
 | `src/fraud_triage/split.py` | time ordered train / validation / test split, tied timestamps stay in one part |
 | `src/fraud_triage/models.py` | class weighted logistic regression, random forest and XGBoost, and the registry the pipeline and bench loop over |
-| `src/fraud_triage/evaluate.py` | precision-recall measures |
+| `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
 | `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` |
-| `src/fraud_triage/bench.py` | benchmark: test metrics, costs at three fees, timings |
+| `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, timings |
 | `app/app.py` | Streamlit page |
 
 ## Results
@@ -56,11 +56,13 @@ python -m fraud_triage.bench --data full --save
 
 Full data, test part = last 20 percent of the timeline: 56,962 transactions, 75 frauds, 7,729.26 in fraud amount.
 
-| model (test part) | average precision (PR-AUC) | no-skill | recall at 90% precision | precision at 80% recall |
-|---|---|---|---|---|
-| logistic regression | 0.7451 | 0.0013 | 0.6800 | 0.4918 |
-| random forest | 0.8062 | 0.0013 | 0.7333 | 0.5042 |
-| XGBoost | 0.7882 | 0.0013 | 0.7467 | 0.5310 |
+| model (test part) | average precision (PR-AUC) | 95% interval | no-skill | recall at 90% precision | 95% interval | precision at 80% recall |
+|---|---|---|---|---|---|---|
+| logistic regression | 0.7451 | 0.638 to 0.850 | 0.0013 | 0.6800 | 0.560 to 0.787 | 0.4918 |
+| random forest | 0.8062 | 0.722 to 0.884 | 0.0013 | 0.7333 | 0.613 to 0.840 | 0.5042 |
+| XGBoost | 0.7882 | 0.699 to 0.869 | 0.0013 | 0.7467 | 0.520 to 0.840 | 0.5310 |
+
+Intervals: 2.5 and 97.5 percentiles over 1,000 stratified bootstrap resamples of the test rows (seed 0).
 
 Costs with the XGBoost scores (the bench prints the same table for the other two models):
 
@@ -70,12 +72,12 @@ Costs with the XGBoost scores (the bench prints the same table for the other two
 | 5 | 0.1287 | 203 | 62/75 | 3383.09 | 3096.05 | 7729.26 | 2963.27 (0.9095) |
 | 20 | 0.9676 | 62 | 56/75 | 4874.54 | 4476.05 | 7729.26 | 3938.27 (0.9095) |
 
-Timings on a Mac (Darwin arm64, Python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.28 s, random forest 5.86 s, XGBoost 0.81 s. Scoring the 56,962 test rows took 0.003 s, 0.044 s and 0.008 s. Timings vary from run to run; these are from the run saved in reports/benchmark.json. The accuracy and cost numbers are the same on every run (fixed seed).
+Timings on a Mac (Darwin arm64, Python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.28 s, random forest 6.05 s, XGBoost 1.46 s. Scoring the 56,962 test rows took 0.003 s, 0.049 s and 0.012 s. The 1,000 bootstrap resamples add about 10 s per model. Timings vary from run to run; these are from the run saved in reports/benchmark.json. The accuracy and cost numbers are the same on every run (fixed seed).
 
 What these numbers say, plainly:
 
 - All three models rank fraud well: average precision 0.75 to 0.81 against a no-skill value of 0.0013.
-- The random forest has the highest average precision (0.806 vs 0.788 for XGBoost), but XGBoost catches more fraud at the strict end (recall 0.747 vs 0.733 at 90 percent precision). With 75 test frauds, one fraud is 0.013 of recall, so these gaps are one or two frauds; bootstrap intervals (next on the roadmap) will show whether any of them is real. On this split boosting is not clearly better than a forest.
+- The random forest has the highest average precision (0.806 vs 0.788 for XGBoost), but XGBoost catches more fraud at the strict end (recall 0.747 vs 0.733 at 90 percent precision). With 75 test frauds, one fraud is 0.013 of recall, so these gaps are one or two frauds. The bootstrap intervals are 0.16 to 0.21 wide for average precision and 0.23 to 0.32 wide for recall at 90 percent precision, far wider than the gaps between the forest and XGBoost, and they overlap almost completely. On this split boosting is not shown to be better than a forest. Even logistic regression's interval (0.638 to 0.850) overlaps both tree models. Overlapping intervals are not a formal test of the difference (that needs a paired bootstrap on the same resamples), but they show that one test period cannot rank these models with confidence.
 - Logistic regression is clearly behind on ranking, and its 0.5 cut-off is badly placed: balanced weighting pushes 1,518 test rows above 0.5, which costs 32,701 at a fee of 20, far more than flagging nothing. Picking the threshold from money fixes this (its validation choice is a score of about 0.99999, shown as 1.0000 in the bench table).
 - For XGBoost, any of the thresholds cuts the cost of doing nothing (7,729.26) by more than a third.
 - For XGBoost the threshold picked on validation beat the 0.5 cut-off only at a fee of 2. At fees of 5 and 20 it was worse on test than plain 0.5. For the random forest it was worse than 0.5 at all three fees (at a fee of 5: 4,709.89 vs 2,963.27, because the validation choice of 0.0265 raised 472 alerts on test). The validation part has only 57 frauds, so the cheapest point on its cost curve moves a lot from one period to the next. The gap between the validation choice and the hindsight best on test is the honest measure of this, and making the choice more stable is the next piece of work (see the roadmap).
@@ -105,7 +107,7 @@ The screenshot was taken with `python scripts/screenshot.py http://localhost:850
 ## Limitations
 
 - `V1` to `V28` are anonymised PCA components. A model explanation can say which component pushed a score up, but not a business reason such as "new merchant".
-- Two days of data from 2013, one card issuer's customers in Europe. The test part has 75 frauds, so every number above has wide uncertainty; bootstrap intervals are not in this release yet.
+- Two days of data from 2013, one card issuer's customers in Europe. The test part has 75 frauds, so every number above has wide uncertainty. Intervals are given for average precision and recall at 90 percent precision; the cost numbers do not have intervals yet. The bootstrap resamples rows of one fixed test period, so it measures sampling noise within those hours, not drift to a later period.
 - The cost model is simple: a flagged fraud is assumed to be fully stopped, a missed fraud costs its full amount, and every review costs the same fee. Chargeback fees, customer friction from false alarms and partial recovery are left out.
 - The currency of `Amount` is not stated by the dataset authors; it is shown as dollars only for readability.
 - The three models use fixed settings (no hyperparameter search), so the comparison is between reasonable defaults, not tuned models.
