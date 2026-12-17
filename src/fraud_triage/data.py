@@ -66,3 +66,10 @@ def load_full(path: Path = RAW_PATH, fetch: bool = True) -> pd.DataFrame:
 
 def load_extract(path: Path = EXTRACT_PATH) -> pd.DataFrame:
     return tidy(pd.read_csv(path))
+
+
+def make_extract(df: pd.DataFrame, legit_frac: float = 0.02, seed: int = 7) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    keep = (df[TARGET] == 1).to_numpy().copy()  # every fraud row stays
+    keep |= rng.random(len(df)) < legit_frac  # plus a random slice of the legit rows
+    return df.loc[keep].reset_index(drop=True)

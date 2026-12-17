@@ -53,3 +53,22 @@ def test_tidy_turns_category_label_into_int_and_sorts_by_time():
 def test_full_dataset_counts(full):
     assert len(full) == 284_807
     assert int(full["Class"].sum()) == 492
+
+
+def test_extract_keeps_every_fraud(extract):
+    assert len(extract) == 6041
+    assert int(extract["Class"].sum()) == 492
+    assert extract["Time"].is_monotonic_increasing
+
+
+def test_make_extract_keeps_all_frauds_and_samples_legit():
+    df = _frame(1000, 10)
+    ex = data.make_extract(df, legit_frac=0.1, seed=0)
+    assert int(ex["Class"].sum()) == 10
+    assert 10 + 50 < len(ex) < 10 + 150  # about 99 legit rows expected out of 990
+
+
+@pytest.mark.full_data
+def test_extract_rows_match_full_file(full, extract):
+    merged = extract.merge(full, on=data.FEATURES + ["Class"], how="left", indicator=True)
+    assert (merged["_merge"] == "both").all()  # every committed row is a real row from the source
