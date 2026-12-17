@@ -71,6 +71,10 @@ curve = cost.cost_curve(test["Class"], test["score"], test["Amount"], fee)
 left, right = st.columns(2)
 left.subheader("XGBoost cost on test")
 left.pyplot(plots.cost_curve_figure(curve, chosen.threshold, 0.5))
+hind = plots.cost_marks(curve, chosen.threshold, 0.5)["hindsight"]  # the cheapest test point, only known after the fact
+left.caption(f"cost against alerts on a log scale, cut-off on the top axis. the y axis stops a bit above flagging nothing "
+             f"so the dip is readable. hindsight best on test: {hind['alerts']} alerts for ${hind['total']:,.0f}, "
+             f"${on_test.total - hind['total']:,.0f} below the validation choice")
 right.subheader("precision-recall on test, all models")
 right.pyplot(plots.pr_curve_figure(test_scores, test["Class"]))
 

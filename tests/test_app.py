@@ -30,8 +30,21 @@ def test_app_shows_cost_curve_next_to_pr_curves():
     assert not at.exception
     assert [h.value for h in at.subheader][:3] == ["daily alert budget on test", "XGBoost cost on test", "precision-recall on test, all models"]
     left, right = at.columns[-2:]  # the two chart columns come after the four cost and three budget metric columns
-    for col in (left, right):
-        assert [x.type for x in col.children.values()] == ["subheader", "image"]  # a title and the figure in each
+    assert [x.type for x in left.children.values()] == ["subheader", "image", "caption"]  # cost chart has a note under it
+    assert [x.type for x in right.children.values()] == ["subheader", "image"]
+
+
+def test_cost_chart_caption_gives_the_hindsight_best_from_cost_py():
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    from fraud_triage import cost, pipeline
+
+    full = data.RAW_PATH.exists()  # same source rule as the page
+    df = data.load_full(fetch=False) if full else data.load_extract()
+    _, _, _, t = pipeline.saved_parts(df) if full else pipeline.score_parts(df)  # same xgboost scores the page shows
+    best = cost.best_threshold(t["Class"], t["score"], t["Amount"], 5.0)  # page default fee
+    cap = list(at.columns[-2].children.values())[2].value
+    assert f"hindsight best on test: {best.alerts} alerts for ${best.total:,.0f}," in cap
 
 
 def _dollars(metric):
