@@ -1,17 +1,13 @@
 {
   "name": "fraud-triage",
   "language": "Python",
-  "tech": ["Python", "scikit-learn", "XGBoost", "SHAP", "Streamlit", "pandas"],
-  "targets": ["fraud detection", "imbalanced classification", "precision-recall evaluation", "cost-sensitive threshold selection", "model explainability (SHAP)", "time-based validation", "CI with GitHub Actions"],
-  "bullets": [
-    "Built a fraud detection pipeline in Python on 284,807 real card transactions (0.17% fraud): class-weighted XGBoost on a time-ordered split, test PR-AUC 0.788 vs 0.0013 no-skill",
-    "Wrote a cost-aware threshold chooser (missed fraud amount + review fee per alert) that cut test cost from 7,729 to 2,774 at a $2 fee, with hand-checked pytest tests",
-    "Built a Streamlit page with a review-fee slider and cost curve, plus a benchmark and GitHub Actions CI that runs scikit-learn precision-recall evaluation on the full data"
-  ],
+  "tech": ["Python", "scikit-learn", "XGBoost", "Streamlit", "pandas"],
+  "targets": ["fraud detection", "imbalanced classification", "precision-recall evaluation", "cost-sensitive threshold selection", "time-based validation", "CI with GitHub Actions"],
+  "bullets": ["Compared 3 class-weighted fraud models on 284,807 card transactions by time split: PR-AUC 0.806 vs 0.0013 no-skill"],
   "summary": {
-    "what": "A fraud alert scorer for the public ULB credit card data that ranks transactions with XGBoost, judges the ranking with precision-recall measures and picks the alert threshold from money: missed fraud amounts plus a review fee per alert.",
-    "how": "Python with pandas, scikit-learn metrics and XGBoost with scale_pos_weight. The data is split by time (60/20/20), the threshold is chosen on validation with a vectorised cost curve over every distinct score, then frozen and checked on the later test period. A Streamlit page shows the cost curve for any fee; SHAP explanations per flagged case are the next planned step.",
+    "what": "A fraud alert scorer for the public ULB credit card data that ranks transactions with logistic regression, random forest and XGBoost, judges the ranking with precision-recall measures and picks the alert threshold from money: missed fraud amounts plus a review fee per alert.",
+    "how": "Python with pandas and scikit-learn (class-weighted logistic regression and random forest) and XGBoost with scale_pos_weight, all trained on the same time split (60/20/20) and seed through one model registry. The threshold is chosen on validation with a vectorised cost curve over every distinct score, then frozen and checked on the later test period. A Streamlit page shows the cost curve for any fee; SHAP explanations per flagged case are a later planned step.",
     "hardest": "Keeping the evaluation honest with so few positives: the test part has only 75 frauds and validation 57, and the benchmark showed the validation-chosen threshold beat the 0.5 cut-off only at a $2 fee, losing at $5 and $20. Reporting that instead of tuning on test, and planning bootstrap and rolling-window checks to measure the noise.",
-    "say": "I built a fraud model on the ULB credit card data where the alert threshold comes from dollars, not from 0.5: a missed fraud costs its amount and every alert costs a review fee. XGBoost reached 0.79 average precision on a later time period against a no-skill line of 0.0013. The interesting finding was that with only 57 validation frauds the cost-optimal threshold was unstable, so I report the gap to the hindsight best instead of hiding it."
+    "say": "I built a fraud model on the ULB credit card data where the alert threshold comes from dollars, not from 0.5: a missed fraud costs its amount and every alert costs a review fee. On a later time period a random forest reached 0.806 average precision, XGBoost 0.788 and logistic regression 0.745, against a no-skill line of 0.0013, so boosting was not clearly better than a forest. With only 57 validation frauds the cost-optimal threshold was unstable, so I report the gap to the hindsight best instead of hiding it."
   }
 }
