@@ -39,13 +39,20 @@ def fee_report(y_val, s_val, amt_val, y_test, s_test, amt_test, fee: float) -> d
     }
 
 
-def run(df: pd.DataFrame, fees=FEES, seed: int = 0) -> tuple[dict, object, pd.DataFrame]:
+def score_parts(df: pd.DataFrame, seed: int = 0):
+    """train on the early part, return the model and scored validation and test frames"""
     sp = time_split(df)
     model = models.fit(models.make_xgboost(sp.train["Class"], seed=seed), sp.train)
-    s_val = models.score(model, sp.val)
-    s_test = models.score(model, sp.test)
-    y_val, y_test = sp.val["Class"].to_numpy(), sp.test["Class"].to_numpy()
-    a_val, a_test = sp.val["Amount"].to_numpy(), sp.test["Amount"].to_numpy()
+    val = sp.val.assign(score=models.score(model, sp.val))
+    test = sp.test.assign(score=models.score(model, sp.test))
+    return sp, model, val, test
+
+
+def run(df: pd.DataFrame, fees=FEES, seed: int = 0) -> tuple[dict, object, pd.DataFrame]:
+    sp, model, val, test = score_parts(df, seed)
+    s_val, s_test = val["score"].to_numpy(), test["score"].to_numpy()
+    y_val, y_test = val["Class"].to_numpy(), test["Class"].to_numpy()
+    a_val, a_test = val["Amount"].to_numpy(), test["Amount"].to_numpy()
     results = {
         "rows": len(df),
         "frauds": int(df["Class"].sum()),
@@ -54,7 +61,7 @@ def run(df: pd.DataFrame, fees=FEES, seed: int = 0) -> tuple[dict, object, pd.Da
         "test_metrics": evaluate.summary(y_test, s_test),
         "costs": [fee_report(y_val, s_val, a_val, y_test, s_test, a_test, f) for f in fees],
     }
-    scored = sp.test[["Time", "Amount", "Class"]].assign(score=s_test)
+    scored = test[["Time", "Amount", "Class", "score"]]
     return results, model, scored
 
 
