@@ -22,6 +22,19 @@ class CostBreakdown:
     def total(self) -> float:
         return self.missed_amount + self.review_cost
 
+    @property
+    def precision(self) -> float | None:
+        if self.alerts == 0:
+            return None  # no alerts means precision is undefined, not 0
+        return self.caught_frauds / self.alerts  # share of alerts that were fraud
+
+    @property
+    def recall(self) -> float | None:
+        frauds = self.caught_frauds + self.missed_frauds
+        if frauds == 0:
+            return None  # no fraud in the part, nothing to recall
+        return self.caught_frauds / frauds  # share of frauds that got an alert
+
 
 def _arrays(y, score, amount):
     y = np.asarray(y).astype(bool)
