@@ -124,3 +124,16 @@ def test_window_tables_match_benchmark(saved, block):
         got = [float(x) for x in r[3:]]
         exp = [v for c in cs for v in (c["test_at_val_threshold"]["total"], c["test_at_default_05"]["total"])]
         assert got == pytest.approx(exp, abs=5e-3)
+
+
+def test_capacity_table_matches_benchmark(saved, block):
+    c = saved["capacity"]
+    assert c["budgets"] == [50, 100, 200] and c["total_frauds"] == 75
+    rows = _rows(block, "| alerts per day")
+    assert len(rows) == len(c["results"]) == 3 * 4  # amount rule and three models per budget
+    for r, want in zip(rows, c["results"]):
+        assert int(r[0]) == want["per_day"] and int(r[2]) == want["alerts"] == want["per_day"]  # test part is one day
+        assert r[1] == ("largest amounts" if want["rule"] == "amount" else f"{bench.LABELS[want['rule']]} score")
+        assert r[3] == f"{want['caught_frauds']}/75"
+        assert float(r[4].replace(",", "")) == pytest.approx(want["caught_amount"], abs=5e-3)
+        assert float(r[5].rstrip("%")) == pytest.approx(100 * want["share_amount_caught"], abs=0.05)

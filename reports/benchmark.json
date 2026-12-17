@@ -329,12 +329,12 @@
         }
       ],
       "timing_seconds": {
-        "fit": 0.291,
-        "score_test": 0.0027,
-        "bootstrap": 10.63,
-        "threshold_study": 13.87
+        "fit": 0.275,
+        "score_test": 0.0033,
+        "bootstrap": 10.26,
+        "threshold_study": 14.15
       },
-      "score_rows_per_second": 21249521
+      "score_rows_per_second": 17469212
     },
     {
       "model": "random_forest",
@@ -635,12 +635,12 @@
         }
       ],
       "timing_seconds": {
-        "fit": 5.934,
-        "score_test": 0.0451,
-        "bootstrap": 4.81,
-        "threshold_study": 13.05
+        "fit": 5.856,
+        "score_test": 0.0469,
+        "bootstrap": 4.62,
+        "threshold_study": 13.4
       },
-      "score_rows_per_second": 1264137
+      "score_rows_per_second": 1213537
     },
     {
       "model": "xgboost",
@@ -941,18 +941,133 @@
         }
       ],
       "timing_seconds": {
-        "fit": 2.665,
-        "score_test": 0.011,
-        "bootstrap": 9.75,
-        "threshold_study": 13.72
+        "fit": 2.873,
+        "score_test": 0.0108,
+        "bootstrap": 10.1,
+        "threshold_study": 13.92
       },
-      "score_rows_per_second": 5163753
+      "score_rows_per_second": 5287274
     }
   ],
+  "capacity": {
+    "budgets": [
+      50,
+      100,
+      200
+    ],
+    "rows_by_day": {
+      "1": 56962
+    },
+    "hours": [
+      40.346666666666664,
+      47.99777777777778
+    ],
+    "total_frauds": 75,
+    "total_fraud_amount": 7729.26,
+    "results": [
+      {
+        "per_day": 50,
+        "rule": "amount",
+        "alerts": 50,
+        "caught_frauds": 0,
+        "caught_amount": 0.0,
+        "share_amount_caught": 0.0
+      },
+      {
+        "per_day": 50,
+        "rule": "logistic",
+        "alerts": 50,
+        "caught_frauds": 49,
+        "caught_amount": 4383.29,
+        "share_amount_caught": 0.5671034484543152
+      },
+      {
+        "per_day": 50,
+        "rule": "random_forest",
+        "alerts": 50,
+        "caught_frauds": 49,
+        "caught_amount": 3499.91,
+        "share_amount_caught": 0.45281307654290315
+      },
+      {
+        "per_day": 50,
+        "rule": "xgboost",
+        "alerts": 50,
+        "caught_frauds": 47,
+        "caught_amount": 3787.83,
+        "share_amount_caught": 0.49006373184496316
+      },
+      {
+        "per_day": 100,
+        "rule": "amount",
+        "alerts": 100,
+        "caught_frauds": 0,
+        "caught_amount": 0.0,
+        "share_amount_caught": 0.0
+      },
+      {
+        "per_day": 100,
+        "rule": "logistic",
+        "alerts": 100,
+        "caught_frauds": 59,
+        "caught_amount": 5094.21,
+        "share_amount_caught": 0.6590812057040389
+      },
+      {
+        "per_day": 100,
+        "rule": "random_forest",
+        "alerts": 100,
+        "caught_frauds": 59,
+        "caught_amount": 5330.47,
+        "share_amount_caught": 0.6896481681299375
+      },
+      {
+        "per_day": 100,
+        "rule": "xgboost",
+        "alerts": 100,
+        "caught_frauds": 58,
+        "caught_amount": 5093.210000000001,
+        "share_amount_caught": 0.658951827212437
+      },
+      {
+        "per_day": 200,
+        "rule": "amount",
+        "alerts": 200,
+        "caught_frauds": 0,
+        "caught_amount": 0.0,
+        "share_amount_caught": 0.0
+      },
+      {
+        "per_day": 200,
+        "rule": "logistic",
+        "alerts": 200,
+        "caught_frauds": 63,
+        "caught_amount": 5358.84,
+        "share_amount_caught": 0.6933186359366873
+      },
+      {
+        "per_day": 200,
+        "rule": "random_forest",
+        "alerts": 200,
+        "caught_frauds": 64,
+        "caught_amount": 5371.37,
+        "share_amount_caught": 0.6949397484364609
+      },
+      {
+        "per_day": 200,
+        "rule": "xgboost",
+        "alerts": 200,
+        "caught_frauds": 62,
+        "caught_amount": 5361.17,
+        "share_amount_caught": 0.69362008782212
+      }
+    ]
+  },
   "timing_seconds": {
-    "load": 0.131,
-    "cost_curve_test": 0.0037,
-    "windows": 15.87
+    "load": 0.169,
+    "cost_curve_test": 0.0038,
+    "capacity": 0.042,
+    "windows": 18.78
   },
   "machine": "Darwin arm64, python 3.11.16",
   "windows": [
