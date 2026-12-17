@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+# full dataset is about 70 mb, fetched by scripts/fetch_data.py
+data/raw/
+# model artifacts are rebuilt by the pipeline
+reports/*.joblib
+.jobmax_issues.json
+.DS_Store

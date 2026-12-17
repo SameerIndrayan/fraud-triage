@@ -1,0 +1,13 @@
+# pinned so the numbers in the readme can be reproduced
+numpy==2.4.6
+pandas==3.1.2
+pyarrow==26.0.1
+scikit-learn==1.9.1
+# xgboost-cpu on linux skips the cuda wheels (hundreds of mb in ci)
+xgboost-cpu==3.2.0; sys_platform == "linux"
+xgboost==3.2.0; sys_platform != "linux"
+shap==0.51.0
+matplotlib==3.11.2
+streamlit==1.68.0
+joblib==1.6.0
+pytest==9.2.0
