@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+import pandas as pd
 
 
 @dataclass(frozen=True)
@@ -171,3 +172,19 @@ def smoothed_best_threshold(y, score, amount, fee: float, n: int = 1000, seed: i
     curve = bootstrap_alert_cost(y, score, amount, fee, n, seed)
     i = _first_min(curve["mean_total"])  # index 0 is flag nothing then one more alert per step
     return cost_at(y, score, amount, float(curve["threshold"][i]), fee)
+
+
+def alert_queue(frame: pd.DataFrame, threshold: float, score_col: str = "score") -> pd.DataFrame:
+    """rows flagged at a threshold, highest score first, the list an analyst works through"""
+    mask = frame[score_col].to_numpy(dtype=float) >= threshold  # same at or above rule as cost_at
+    flagged = frame[mask]
+    pos = np.flatnonzero(mask)  # position in the part, lets the app find the row again
+    out = pd.DataFrame({
+        "row": pos,
+        "hour": flagged["Time"].to_numpy(dtype=float) / 3600,  # seconds since the first transaction in hours
+        "amount": flagged["Amount"].to_numpy(dtype=float),
+        "score": flagged[score_col].to_numpy(dtype=float),
+        "fraud": flagged["Class"].to_numpy().astype(bool),  # the true label, known only after the fact
+    })
+    order = np.lexsort((out["row"].to_numpy(), -out["score"].to_numpy()))  # score high to low, ties go to the earlier row
+    return out.iloc[order].reset_index(drop=True)

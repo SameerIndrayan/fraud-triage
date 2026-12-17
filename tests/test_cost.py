@@ -181,3 +181,31 @@ def test_stratified_indices_keep_class_counts():
     y = np.array([1, 0, 0, 1, 0, 0, 0])
     idx = cost.stratified_indices(y, np.random.default_rng(0))
     assert len(idx) == 7 and y[idx].sum() == 2
+
+
+def _toy_frame():
+    import pandas as pd
+    # 6 rows in time order, two scores tie at 0.80 on purpose
+    return pd.DataFrame({
+        "Time": [0, 3600, 7200, 10800, 14400, 18000],
+        "Amount": [10.0, 250.0, 5.0, 99.0, 1.0, 40.0],
+        "Class": [0, 1, 0, 1, 0, 0],
+        "score": [0.30, 0.80, 0.95, 0.80, 0.10, 0.60],
+    })
+
+
+def test_alert_queue_sorted_by_score_ties_to_earlier_row():
+    q = cost.alert_queue(_toy_frame(), threshold=0.6)
+    # flagged at >= 0.6 are rows 1, 2, 3, 5; by score 2 (0.95), then 1 and 3 tie at 0.80 so 1 first, then 5 (0.60)
+    assert q["row"].tolist() == [2, 1, 3, 5]
+    assert q["amount"].tolist() == [5.0, 250.0, 99.0, 40.0]
+    assert q["fraud"].tolist() == [False, True, True, False]
+    assert q["hour"].tolist() == [2.0, 1.0, 3.0, 5.0]  # time in seconds / 3600
+
+
+def test_alert_queue_length_matches_cost_at_alerts():
+    f = _toy_frame()
+    for t in [0.0, 0.1, 0.6, 0.8, 0.95, 0.96, np.inf]:
+        q = cost.alert_queue(f, t)
+        assert len(q) == cost.cost_at(f["Class"], f["score"], f["Amount"], t, fee=1).alerts
+    assert len(cost.alert_queue(f, np.inf)) == 0  # flag nothing gives an empty queue

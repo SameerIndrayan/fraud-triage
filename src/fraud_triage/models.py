@@ -79,6 +79,12 @@ def fit(model, train: pd.DataFrame, target: str = "Class"):
     return model
 
 
+def load_xgboost(path) -> XGBClassifier:
+    m = XGBClassifier()
+    m.load_model(path)  # xgboost json keeps the trees and the base score, no refit needed
+    return m
+
+
 def score(model, df: pd.DataFrame) -> np.ndarray:
     if isinstance(model, RandomForestClassifier) and model.n_jobs not in (None, 1):
         n_jobs = model.n_jobs  # fit stays parallel, each tree has its own seed so that part is repeatable

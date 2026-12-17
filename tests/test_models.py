@@ -76,3 +76,11 @@ def test_forest_seed_changes_scores(extract):
     p1 = models.score(models.fit(models.build("random_forest", s.train["Class"], seed=1), s.train), s.test)
     p2 = models.score(models.fit(models.build("random_forest", s.train["Class"], seed=2), s.train), s.test)
     assert not np.array_equal(p1, p2)
+
+
+def test_saved_xgboost_reloads_to_the_same_scores(extract, tmp_path):
+    sp = time_split(extract)
+    model = models.fit(models.build("xgboost", sp.train["Class"]), sp.train)
+    model.save_model(tmp_path / "m.json")
+    back = models.load_xgboost(tmp_path / "m.json")
+    assert np.array_equal(models.score(back, sp.test), models.score(model, sp.test))  # bit for bit, no refit
