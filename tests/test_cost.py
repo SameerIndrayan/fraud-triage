@@ -1,3 +1,5 @@
+import itertools
+
 import numpy as np
 import pytest
 
@@ -93,3 +95,89 @@ def test_curve_agrees_with_cost_at_on_extract(extract):
         c = cost.cost_at(y, score, amt, curve["threshold"][i], fee=5)
         assert c.alerts == curve["alerts"][i]
         assert c.total == pytest.approx(curve["total"][i])
+
+
+# lucky outlier case: fraud of 100 at the top, fraud of 35 sitting below two legit rows, fee 10
+LS = [0.9, 0.8, 0.7, 0.6, 0.5]
+LY = [1, 0, 0, 1, 0]
+LA = [100, 0, 0, 35, 0]
+
+
+def _all_resamples():
+    # stratified bootstrap draws 2 of the 2 frauds and 3 of the 3 legit rows with replacement, 4 x 27 = 108 equally likely
+    for f in itertools.product([0, 3], repeat=2):
+        for g in itertools.product([1, 2, 4], repeat=3):
+            yield np.array(f + g)
+
+
+def test_lucky_outlier_single_sample_curve():
+    curve = cost.cost_curve(LY, LS, LA, fee=10)
+    assert curve["total"].tolist() == [135, 45, 55, 65, 40, 50]  # paper: 4 alerts catch both frauds for 40
+    assert cost.best_threshold(LY, LS, LA, fee=10).threshold == 0.6  # the dip that needs the 35 right at the cut
+
+
+def test_exact_mean_cost_of_one_alert_by_hand():
+    # fraud draws (100,100) p 1/4: cut 0.9 flags both copies, cost 20
+    # one 100 and one 35, p 1/2: cut 0.9 flags one copy, 35 missed, cost 45
+    # (35,35) p 1/4, over the 27 legit draws: 19 have the 0.8 row, cost 70 + 10 x copies, copies sum to 27 -> 1600
+    # 7 more have 0.7 but not 0.8, copies sum to 12 -> 7 x 70 + 120 = 610, the last draw is all 0.5 rows, cut 0.6, cost 20
+    # mean = (27 x 20 + 54 x 45 + 1600 + 610 + 20) / 108 = 5200 / 108
+    S, Y, A = map(np.array, (LS, LY, LA))
+    sums = np.zeros(6)
+    for idx in _all_resamples():
+        top = np.sort(S[idx])[::-1]
+        for k in range(6):  # k alerts means cut at the k-th highest score of the resample
+            sums[k] += cost.cost_at(Y[idx], S[idx], A[idx], np.inf if k == 0 else top[k - 1], fee=10).total
+    assert sums[1] == 5200
+    assert sums[4] == 5290  # the single-sample winner is worse on average, 48.98 vs 48.15
+    assert sums[0] == 108 * 135 and sums[5] == 108 * 50  # flag nothing and flag everything average to the plain cost
+    mc = cost.bootstrap_alert_cost(LY, LS, LA, fee=10, n=20000, seed=0)
+    assert mc["alerts"].tolist() == [0, 1, 2, 3, 4, 5]
+    assert mc["mean_total"] == pytest.approx(sums / 108, abs=0.5)  # monte carlo close to the exact enumeration
+    assert mc["mean_total"][5] == 50  # flagging every row costs 5 x 10 in every resample
+
+
+def test_fixed_score_cutoff_averages_back_to_plain_cost():
+    # why the smoothed chooser fixes the alert count: at a fixed score the mean over all resamples is the plain cost
+    S, Y, A = map(np.array, (LS, LY, LA))
+    for t, plain in [(0.9, 45), (0.6, 40)]:
+        mean = np.mean([cost.cost_at(Y[i], S[i], A[i], t, fee=10).total for i in _all_resamples()])
+        assert mean == pytest.approx(plain)
+
+
+def test_smoothed_chooser_skips_the_lucky_outlier():
+    sm = cost.smoothed_best_threshold(LY, LS, LA, fee=10, n=5000, seed=0)
+    assert sm.threshold == 0.9 and sm.alerts == 1 and sm.total == 45  # plain cost of the safer cut on the real rows
+
+
+def test_smoothed_chooser_agrees_when_the_minimum_is_clear():
+    # fee 5 on the paper table: flagging all 8 rows costs 40, next best is 65 at 5 alerts, no doubt here
+    assert cost.smoothed_best_threshold(Y, SCORE, AMOUNT, fee=5, n=500).threshold == 0.10
+    assert cost.smoothed_best_threshold(Y, SCORE, AMOUNT, fee=1e6, n=200).threshold == np.inf
+
+
+def test_threshold_bootstrap_matches_best_threshold_on_each_resample():
+    test = ([1, 0, 1, 0], [0.95, 0.85, 0.65, 0.1], [50, 0, 30, 0])
+    spread = cost.threshold_bootstrap(LY, LS, LA, fee=10, n=50, seed=3, test=test)
+    rng = np.random.default_rng(3)
+    for b in range(50):
+        idx = cost.stratified_indices(LY, rng)  # same draws in the same order
+        best = cost.best_threshold(np.array(LY)[idx], np.array(LS)[idx], np.array(LA)[idx], fee=10)
+        assert spread.thresholds[b] == best.threshold
+        assert spread.val_alerts[b] == cost.cost_at(LY, LS, LA, best.threshold, 10).alerts
+        assert spread.test_costs[b] == cost.cost_at(*test, best.threshold, 10).total
+    assert set(spread.thresholds) == {0.9, 0.6}  # the cheapest cut jumps between the two dips
+
+
+def test_threshold_spread_quantiles_keep_flag_nothing():
+    spread = cost.ThresholdSpread(np.array([np.inf, 0.9, 0.6, 0.6]), np.array([0, 1, 4, 4]), None)
+    q = spread.quantiles()
+    assert q["threshold"] == [0.6, 0.6, np.inf]  # inverted cdf takes real values, inf is not turned into nan
+    assert q["val_alerts"] == [0, 1, 4]  # sorted 0 1 4 4, median is the 2nd value, each column is ranked on its own
+    assert "test_cost" not in q
+
+
+def test_stratified_indices_keep_class_counts():
+    y = np.array([1, 0, 0, 1, 0, 0, 0])
+    idx = cost.stratified_indices(y, np.random.default_rng(0))
+    assert len(idx) == 7 and y[idx].sum() == 2
