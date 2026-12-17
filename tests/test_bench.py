@@ -19,7 +19,14 @@ def test_bench_on_extract_reports_every_model_fee_and_timing():
         for k in ("average_precision", "recall_at_p90"):
             lo, hi = r["test_intervals_95"][k]
             assert lo <= r["test_metrics"][k] <= hi  # point value sits inside its own interval here
-    assert set(b["timing_seconds"]) == {"load", "cost_curve_test"}
+    assert set(b["timing_seconds"]) == {"load", "cost_curve_test", "capacity"}
+    c = b["capacity"]
+    assert c["budgets"] == [50, 100, 200]
+    assert len(c["results"]) == 3 * 4  # amount rule plus three models at each budget
+    assert [r["rule"] for r in c["results"][:4]] == ["amount", "logistic", "random_forest", "xgboost"]
+    for r in c["results"]:
+        assert r["alerts"] == sum(min(r["per_day"], k) for k in c["rows_by_day"].values())  # never more than a day has
+        assert 0 <= r["caught_amount"] <= c["total_fraud_amount"]
 
 
 def test_markdown_has_one_metrics_row_per_model():
@@ -146,3 +153,27 @@ def test_window_tables_hand_checked():
     assert lines[5] == "| window | review fee | cost flagging nothing | LR at val choice | LR at 0.5 |"
     assert lines[7] == "| 1 | 5 | 999.50 | 120.00 | 130.46 |"
     assert lines[8] == "| 2 | 5 | 999.50 | 7.00 | 8.00 |"
+
+
+def test_capacity_table_hand_checked():
+    # two budgets, amount rule and one model, 3 frauds worth 1,500.50 in total
+    c = {"budgets": [1, 2], "rows_by_day": {"1": 10}, "hours": [40.25, 47.96], "total_frauds": 3,
+         "total_fraud_amount": 1500.5,
+         "results": [{"per_day": 1, "rule": "amount", "alerts": 1, "caught_frauds": 0, "caught_amount": 0.0,
+                      "share_amount_caught": 0.0},
+                     {"per_day": 1, "rule": "xgboost", "alerts": 1, "caught_frauds": 1, "caught_amount": 1000.0,
+                      "share_amount_caught": 1000 / 1500.5},
+                     {"per_day": 2, "rule": "amount", "alerts": 2, "caught_frauds": 1, "caught_amount": 500.5,
+                      "share_amount_caught": 500.5 / 1500.5},
+                     {"per_day": 2, "rule": "xgboost", "alerts": 2, "caught_frauds": 2, "caught_amount": 1500.5,
+                      "share_amount_caught": 1.0}]}
+    lines = bench.capacity_table({"capacity": c}, lambda m: bench.LABELS[m])
+    assert lines[0] == "| alerts per day | rule | alerts | frauds caught | fraud dollars caught | share of fraud dollars |"
+    assert lines[2] == "| 1 | largest amounts | 1 | 0/3 | 0.00 | 0.0% |"
+    assert lines[3] == "| 1 | XGBoost score | 1 | 1/3 | 1,000.00 | 66.6% |"  # 1000 / 1500.5 = 0.66644
+    assert lines[4] == "| 2 | largest amounts | 2 | 1/3 | 500.50 | 33.4% |"  # 500.5 / 1500.5 = 0.33356
+    assert lines[5] == "| 2 | XGBoost score | 2 | 2/3 | 1,500.50 | 100.0% |"
+    assert bench._span(c) == "lies inside one day (day 1: 10 rows), so each budget is spent once"
+    two = dict(c, rows_by_day={"0": 4, "1": 1200})
+    assert bench._span(two) == "covers 2 days (day 0: 4 rows, day 1: 1,200 rows), so each budget is spent once per day"
+    assert bench.capacity_table({}) == []

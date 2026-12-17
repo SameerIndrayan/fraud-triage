@@ -241,5 +241,25 @@ So on this toy the model catches 300 dollars more with the same four reviews. It
 ### What this does not capture
 
 - Picking the top N of a day needs every score of that day, so it is a review queue worked at the end of the day (or with hindsight inside the day). A team reviewing live has to decide on each alert as it arrives, which is closer to a fixed threshold.
-- On this data the test part (hours 40.3 to 48.0, section 11) lies entirely inside day 1, so on test a "daily" budget is spent over the last 7.7 hours only. Roadmap item 8 runs the comparison at 50, 100 and 200 a day on the real test part.
+- On this data the test part (hours 40.3 to 48.0, section 11) lies entirely inside day 1, so on test a "daily" budget is spent over the last 7.7 hours only. Over a full day the same N reviews would face about three times as many transactions and frauds, so the shares below are likely higher than a real daily budget of that size would give.
 - Every review counts the same. In practice a large case may take longer to check than a small one.
+
+### Results on the real test part
+
+`python -m fraud_triage.bench --data full --windows 3 --save --readme` runs both rules at 50, 100 and 200 reviews a day on the 56,962 test transactions (75 frauds, 7,729.26 in fraud amount) with the scores of each of the three models. The numbers are in `reports/benchmark.json` under `capacity` and in the README table.
+
+| reviews a day | largest amounts | logistic regression | random forest | XGBoost |
+|---|---|---|---|---|
+| 50 | 0 frauds, 0.0% | 49 frauds, 56.7% | 49 frauds, 45.3% | 47 frauds, 49.0% |
+| 100 | 0 frauds, 0.0% | 59 frauds, 65.9% | 59 frauds, 69.0% | 58 frauds, 65.9% |
+| 200 | 0 frauds, 0.0% | 63 frauds, 69.3% | 64 frauds, 69.5% | 62 frauds, 69.4% |
+
+(percent = share of the 7,729.26 fraud dollars caught)
+
+How to read it:
+
+- The amount rule finds nothing because frauds in this data are mostly small. The largest test fraud is 1,504.93, and 218 transactions in the test part are larger than that, all legit; the 200th largest amount is 1,578.99. Fraudsters on these cards rarely tried large amounts, so "check the big ones" is the wrong rule here. On the toy above the amount rule caught 16 percent; on the real data it catches 0.
+- The first 50 reviews do most of the work: the models catch 47 to 49 of the 75 frauds with them. At 50 reviews the share of dollars differs more than the count (45.3 to 56.7 percent), because one fraud of 996.27 is 12.9 percent of all fraud dollars by itself. Logistic regression ranks it 47th and gets it inside 50; the random forest (64th) and XGBoost (65th) do not. So the model with the lowest average precision caught the most dollars at 50. That is luck of one case, not a better model.
+- After 100 reviews the curve is almost flat. From 100 to 200 each model adds 4 or 5 frauds and 41 to 268 dollars. About 2,360 stays missed at 200 (11 to 13 frauds). 1,731.29 of it is two frauds: one of 1,096.99 that the models rank between 5,687th and 15,054th, and one of 634.30 ranked between 476th and 5,554th. A bigger queue of the same ranking does not reach them; catching them needs a better model, not more analysts.
+
+The ranks of single frauds in the last two bullets come from refitting each model on the train part with seed 0 (the same fit the benchmark makes) and ranking the test scores; they are not stored in benchmark.json.
