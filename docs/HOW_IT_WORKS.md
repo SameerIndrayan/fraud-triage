@@ -263,3 +263,46 @@ How to read it:
 - After 100 reviews the curve is almost flat. From 100 to 200 each model adds 4 or 5 frauds and 41 to 268 dollars. About 2,360 stays missed at 200 (11 to 13 frauds). 1,731.29 of it is two frauds: one of 1,096.99 that the models rank between 5,687th and 15,054th, and one of 634.30 ranked between 476th and 5,554th. A bigger queue of the same ranking does not reach them; catching them needs a better model, not more analysts.
 
 The ranks of single frauds in the last two bullets come from refitting each model on the train part with seed 0 (the same fit the benchmark makes) and ranking the test scores; they are not stored in benchmark.json.
+
+## 13. Which features drive the score: SHAP
+
+A score of 0.97 tells an analyst to look, but not why. SHAP splits one transaction's score into a starting value plus one push per feature. For XGBoost the split is done on the raw score, the log odds before the sigmoid (`score = 1 / (1 + exp(-margin))`), because that is where the trees add up. `explain.shap_values` uses `shap.TreeExplainer`, which computes the values exactly from the tree structure, so no background sample or approximation is involved.
+
+The rule that makes it trustworthy: for every row, base value + sum of the 29 SHAP values = the model's raw log odds. `tests/test_explain.py` checks this on 200 test rows of the extract, and `python -m fraud_triage.explain --data full` checks it on all 56,962 test rows (largest gap 1.3e-05, float32 rounding in the trees).
+
+### A one-split example by hand
+
+This is a test in `tests/test_explain.py`. Eight rows, only V14 differs: six rows with V14 = 0 (one fraud) and two with V14 = 1 (both fraud). One XGBoost tree with one split, learning rate 1, no regularisation, starting at probability 0.5 (log odds 0).
+
+- At p = 0.5 each row has gradient p - y (0.5 for legit, -0.5 for fraud) and hessian p(1 - p) = 0.25.
+- Left leaf (V14 = 0): gradients sum to 5 x 0.5 - 0.5 = 2, hessians to 1.5, leaf value = -2 / 1.5 = -4/3.
+- Right leaf (V14 = 1): gradients sum to -1, hessians to 0.5, leaf value = 2.
+- Base value = what the model says before it knows V14 = the leaf values averaged by hessian weight ("cover"): (1.5 x -4/3 + 0.5 x 2) / 2 = -0.5.
+- SHAP of V14 = own leaf - base: -4/3 + 0.5 = -5/6 for the six left rows, 2 + 0.5 = 2.5 for the two right rows. Every other feature gets exactly 0.
+- Check: -0.5 + -5/6 = -4/3 and -0.5 + 2.5 = 2, the two leaf values.
+- Mean absolute SHAP of V14 = (6 x 5/6 + 2 x 2.5) / 8 = 1.25.
+
+Note the base value is not the fraud rate (3 of 8 here): it is the hessian weighted average of the leaves, which is what XGBoost's trees store.
+
+### The global ranking
+
+`explain.global_ranking` takes the mean of |SHAP| over all rows for each feature and sorts largest first (ties keep the model's column order). The absolute value matters: a feature that pushes half the rows up by 1 and half down by 1 has mean SHAP 0 but clearly matters. The share column is each feature's part of the total, so the 29 shares add up to 1.
+
+On the full test part (numbers in `reports/shap_global_full.json` and the README table):
+
+- V4 (1.4879), V14 (1.3761) and V12 (1.0696) are the top three, 34.7 percent of the total push. `Amount` is 11th (2.8 percent). V15 is last (1.0 percent).
+- The base value is 1.6208 log odds, a probability of 0.835, while only 0.13 percent of test rows are fraud. That is the class weighting: `scale_pos_weight` multiplies each fraud's gradient and hessian by about 474, so the trees are fit to data that is about half fraud and the cover weighted average leans to fraud. For a legit row the features have to pull the score far down from there, which is why every top feature has a negative mean SHAP on legit rows.
+- Because 56,887 of the 56,962 rows are legit, the global ranking mostly measures how features push legit rows down. The per-class means show the fraud side: V14 adds +2.493 on frauds on average, V10 +0.826 and V4 +0.726, while V11 (4th overall) adds only +0.003 to frauds and works by pushing legit rows down (-0.649).
+
+### Reading the summary figure
+
+![SHAP summary of the XGBoost model on the test part](img/shap_summary.png)
+
+Left: mean |SHAP| of all 29 features. Right: one dot per test transaction for the top 10 features, x = its SHAP value (right of 0 pushes towards fraud), colour = where its feature value sits among the test rows (light = low, dark = high). For V14 the light dots are on the right: low V14 pushes towards fraud. For V4 the dark dots are on the right: high V4 pushes towards fraud.
+
+### What SHAP does not tell you
+
+- V1 to V28 are PCA components of features the bank kept secret. "Low V14 raises the score" is true about the model but cannot be turned into a reason an analyst can check, like a new merchant or a foreign card. The figure carries that note at the bottom.
+- SHAP explains the model, not fraud. If the model leans on a feature by chance, SHAP shows that lean faithfully.
+- PCA components are uncorrelated over the whole data (largest absolute correlation between two of V1 to V28 on all 284,807 rows is 2e-14), but not within frauds: on the 492 frauds V14 and V12 have an absolute correlation of 0.80 and V4 and V14 of 0.64. When two features move together the model can lean on either, so the credit between V14 and V12 could shift with a different fit.
+- This is one fit (seed 0) on one test period, with no intervals. A different seed or period could swap neighbours in the ranking, especially below the top three, where many features sit within 0.05 of each other.
