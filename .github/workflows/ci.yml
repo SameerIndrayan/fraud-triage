@@ -39,4 +39,4 @@ jobs:
       - name: benchmark on full data
         run: |
           . scripts/omp_env.sh  # no-op on linux, points macos at a libomp for xgboost
-          python -m fraud_triage.bench --data full
+          python -m fraud_triage.bench --data full --windows 3
