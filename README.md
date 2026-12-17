@@ -2,7 +2,7 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score a SHAP waterfall for a single flagged transaction and an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked. The plan for the rest (the budget view in the app) is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score, a SHAP waterfall for a single flagged transaction, an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked, and a reviews-per-day slider in the page that shows what each staffing level catches. The plan for the rest is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
 
@@ -20,7 +20,7 @@ A fraud team can only review so many alerts, and only about 0.17 percent of tran
 6. Repeat the whole thing on three forward time windows: cut the timeline into five blocks of equal rows, then train on blocks 1 to k, pick the threshold on block k + 1 and test on block k + 2, for k = 1, 2, 3. Each model is refit per window. This checks whether the model ranking and the cost savings hold on more than one test period.
 7. For a team with a fixed number of analysts instead of a fee per alert: take the day from `Time` (seconds / 86400), review the N highest scores of each day and compare with reviewing the N largest amounts, in frauds and fraud dollars caught. Ties go to the earlier transaction. `capacity.py` has this with hand-checked tests, and the benchmark reports it at 50, 100 and 200 a day on the test part.
 8. Explain the XGBoost score with SHAP (`shap.TreeExplainer`, exact for trees): every test transaction's log odds score is split into a base value plus one contribution per feature, and the mean absolute contribution ranks all 29 features. A test checks that the parts add back up to the model's raw score. For one flagged transaction, `explain.case_explanation` lists the features that pushed its score up and down the most and `explain.waterfall_figure` draws them as a waterfall from the base value to the case's score.
-9. In the Streamlit page, list the test transactions flagged at the validation threshold, highest score first, with time, amount, score and the true label (`cost.alert_queue`). Picking a row draws its waterfall, so the analyst sees why that alert was raised.
+9. In the Streamlit page, list the test transactions flagged at the validation threshold, highest score first, with time, amount, score and the true label (`cost.alert_queue`). Picking a row draws its waterfall, so the analyst sees why that alert was raised. A second sidebar slider sets the reviews per day and the page shows the fraud dollars the XGBoost ranking and the largest-amount rule catch with that many reviews (`capacity.compare`).
 
 How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). Data source and licence: [docs/DATA.md](docs/DATA.md).
 
@@ -40,7 +40,8 @@ flowchart LR
     K --> G
     E --> P[plots.py<br/>PR curves, cost curve]
     F --> P
-    P --> H[app/app.py<br/>Streamlit page,<br/>alert queue]
+    P --> H[app/app.py<br/>Streamlit page,<br/>alert queue, daily budget]
+    K --> H
     S --> H
     P --> I[docs/img/pr_curves.png]
     D --> S[explain.py<br/>SHAP values, global ranking,<br/>per case waterfall]
@@ -59,7 +60,7 @@ flowchart LR
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line, cost curve with the chosen and 0.5 cut-offs; used by the app and for `docs/img/pr_curves.png` |
 | `src/fraud_triage/explain.py` | SHAP values of the XGBoost model (`shap.TreeExplainer`), mean absolute SHAP ranking of all 29 features, summary figure `docs/img/shap_summary.png` and `reports/shap_global_full.json`; per case top features and waterfall figure `docs/img/shap_case.png` |
 | `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), fraud dollars caught at 50, 100 and 200 alerts a day, timings |
-| `app/app.py` | Streamlit page: fee slider, headline costs, cost curve, PR curves, alert queue with the SHAP waterfall of the picked alert |
+| `app/app.py` | Streamlit page: fee slider, headline costs, daily alert budget slider with fraud dollars caught per rule, cost curve, PR curves, alert queue with the SHAP waterfall of the picked alert |
 
 ## Results
 
@@ -225,6 +226,27 @@ Below the curves the Streamlit page lists the test transactions flagged at the t
 
 - The first 41 alerts are all frauds; the first false alarm is the 42nd, a legit 0.77 transaction at hour 45.1 scored 0.9972. Its waterfall looks like a fraud's: V14 +3.27, V4 +1.28, V10 +0.95. From the PCA components alone the model cannot tell it apart, and neither can the chart.
 - The top of the queue is the same transaction as the waterfall above (test row 15548); a full data test checks that.
+
+### The daily alert budget in the page
+
+The sidebar has a second slider, reviews per day (10 to 1,000 in steps of 10, default 100). Under the cost numbers the page shows the fraud dollars caught on test when the team reviews that many of the highest XGBoost scores each day, the dollars caught by reviewing that many of the largest amounts instead, and the test part's total fraud amount, which neither can pass. The fee and the threshold play no part here; it answers "what does this staffing level buy". Numbers from the full data with the committed XGBoost fit the page uses (`tests/test_app.py::test_budget_numbers_in_readme` recomputes them):
+
+| reviews a day | XGBoost ranking | largest amounts |
+|---|---|---|
+| 10 | 10 frauds, $144.37 (1.9%) | 0 frauds, $0.00 (0.0%) |
+| 50 | 47 frauds, $3,787.83 (49.0%) | 0 frauds, $0.00 (0.0%) |
+| 100 (page default) | 58 frauds, $5,093.21 (65.9%) | 0 frauds, $0.00 (0.0%) |
+| 200 | 62 frauds, $5,361.17 (69.4%) | 0 frauds, $0.00 (0.0%) |
+| 500 | 65 frauds, $6,010.53 (77.8%) | 2 frauds, $2,601.92 (33.7%) |
+| 1,000 | 66 frauds, $6,013.67 (77.8%) | 3 frauds, $3,598.19 (46.6%) |
+
+(percent = share of the $7,729.26 test fraud amount; 75 test frauds)
+
+- The 10 highest scores are all frauds but only $144.37: the model is surest about tiny frauds. The next 40 reviews add $3,643.46.
+- On the slider the largest-amount rule first catches a fraud at 220 a day (the $1,504.93 fraud is the 219th largest test transaction).
+- From 500 to 1,000 the model adds one fraud of $3.14. The amount rule keeps gaining as the budget reaches the larger frauds, but at 1,000 it is still $2,415.48 behind.
+- The test part is hours 40.3 to 48.0, all of day 1, so a "daily" budget here is spent on 7.7 hours of transactions. The page says so under the metrics.
+- On a fresh clone without the full file the page runs on the extract, whose test part keeps all 75 frauds but only 1,134 legit rows. There the largest-amount rule catches more dollars than the model at most slider positions (57 of the 100 here, for example 10 to 50 and 120 to 630 a day), because large legit rows are rare in it. That says nothing about the real data.
 
 ## How to run
 

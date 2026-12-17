@@ -122,7 +122,8 @@ def test_readme_shap_table_matches_saved_json():
     out = json.loads((REPORTS / "shap_global_full.json").read_text())
     by_feat = {r["feature"]: r for r in out["ranking"]}
     text = (REPORTS.parent / "README.md").read_text()
-    lines = text.split("### Which features drive the XGBoost score")[1].splitlines()
+    section = text.split("### Which features drive the XGBoost score")[1].split("\n### ")[0]  # stop at the next heading so later tables dont count
+    lines = section.splitlines()
     rows = [ln.strip("|").split("|") for ln in lines if ln.startswith("| ") and ln[2].isdigit()]
     assert len(rows) == 6
     for cells in rows:

@@ -154,3 +154,16 @@ def test_full_data_days_and_test_part_inside_day_1(full):
     days, counts = np.unique(capacity.day_of(full["Time"]), return_counts=True)
     assert days.tolist() == [0, 1] and counts.tolist() == [144786, 140021]  # two days, last Time is 172792
     assert set(capacity.day_of(time_split(full).test["Time"])) == {1}  # whole test part is one partial day
+
+
+@pytest.mark.parametrize("n, model, amount", [
+    (1, 20, 0),      # model: row 0 (20) and row 6 (legit), amount: 900 and 400 both legit
+    (2, 370, 70),    # the two worked out above
+    (3, 440, 420),   # model adds row 2 (legit) and row 5 (70), amount adds 300 on day 0 and 50 on day 1
+    (4, 440, 440),   # every row of both days is reviewed
+])
+def test_toy_budget_sweep_by_hand(n, model, amount):
+    out = capacity.compare(TOY, n)
+    assert out["model"].caught_amount == model
+    assert out["amount"].caught_amount == amount
+    assert out["model"].caught_amount <= out["model"].total_fraud_amount == 440  # never more than all the fraud

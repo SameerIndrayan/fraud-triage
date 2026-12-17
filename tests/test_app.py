@@ -6,13 +6,16 @@ import pytest
 
 from streamlit.testing.v1 import AppTest
 
+from fraud_triage import data
+from fraud_triage.split import time_split
+
 APP = str(Path(__file__).resolve().parents[1] / "app" / "app.py")
 
 
 def test_app_renders_metrics_and_reacts_to_fee():
     at = AppTest.from_file(APP, default_timeout=120).run()
     assert not at.exception
-    labels = [m.label for m in at.metric]
+    labels = [m.label for m in at.metric][:4]  # the cost row, the budget row comes after it
     assert labels == ["threshold (from validation)", "test cost at threshold",
                       "test cost at 0.5", "test cost flagging nothing"]
     nothing_before, default_before = at.metric[3].value, at.metric[2].value
@@ -25,10 +28,45 @@ def test_app_renders_metrics_and_reacts_to_fee():
 def test_app_shows_cost_curve_next_to_pr_curves():
     at = AppTest.from_file(APP, default_timeout=120).run()
     assert not at.exception
-    assert [h.value for h in at.subheader][:2] == ["XGBoost cost on test", "precision-recall on test, all models"]
-    left, right = at.columns[-2:]  # the two chart columns come after the four metric columns
+    assert [h.value for h in at.subheader][:3] == ["daily alert budget on test", "XGBoost cost on test", "precision-recall on test, all models"]
+    left, right = at.columns[-2:]  # the two chart columns come after the four cost and three budget metric columns
     for col in (left, right):
         assert [x.type for x in col.children.values()] == ["subheader", "image"]  # a title and the figure in each
+
+
+def _dollars(metric):
+    return float(metric.value.replace("$", "").replace(",", ""))  # "$3,787.83" -> 3787.83
+
+
+def _test_fraud_amount():
+    df = data.load_full(fetch=False) if data.RAW_PATH.exists() else data.load_extract()  # same source rule as the page
+    test = time_split(df).test
+    return round(float(test.loc[test["Class"] == 1, "Amount"].sum()), 2)
+
+
+def test_budget_slider_moves_the_dollars_caught_and_stays_under_total():
+    total = _test_fraud_amount()
+    assert total == 7729.26  # both the extract and the full file keep all 75 test frauds, so the sum is the same
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    labels = [m.label for m in at.metric][4:]
+    assert labels == ["fraud $ caught, model ranking", "fraud $ caught, largest amounts", "fraud $ in test part"]
+    assert at.slider(key="per_day").value == 100  # page default
+    seen = []
+    for n in (10, 50, 100, 500, 1000):
+        at.slider(key="per_day").set_value(n).run()
+        assert not at.exception
+        model, amount, ceiling = (_dollars(m) for m in at.metric[4:7])
+        assert ceiling == total  # the third metric is the test part's fraud amount, untouched by the slider
+        assert 0 <= model <= total and 0 <= amount <= total  # neither rule can stop more fraud than there is
+        gap = at.metric[4].delta
+        assert float(gap.split(" ")[0].replace("$", "").replace(",", "")) == pytest.approx(model - amount, abs=0.01)
+        assert f"{n} reviews a day" in at.caption[1].value
+        seen.append((model, amount))
+    models_, amounts = zip(*seen)
+    assert list(models_) == sorted(models_) and list(amounts) == sorted(amounts)  # top n of a day sits inside top n+10, so never less caught
+    assert len(set(seen)) == len(seen)  # every budget moved at least one of the two numbers
+    assert models_[0] < models_[-1]
 
 
 def _alerts_in_caption(at):
@@ -109,3 +147,26 @@ def test_saved_xgboost_is_the_benchmark_fit(full):
         assert on_test.alerts == c["test_at_val_threshold"]["alerts"]
         assert on_test.caught_frauds == c["test_at_val_threshold"]["caught_frauds"]
         assert on_test.total == pytest.approx(c["test_at_val_threshold"]["total"], abs=1e-6)
+
+
+@pytest.mark.full_data
+def test_budget_numbers_in_readme(full):
+    from fraud_triage import capacity, pipeline
+
+    _, _, _, test = pipeline.saved_parts(full)  # the fit the page loads on the full file
+    got = {}
+    for n in (10, 50, 100, 200, 500, 1000):
+        r = capacity.compare(test, n)
+        got[n] = tuple((r[k].caught_frauds, round(r[k].caught_amount, 2), round(100 * r[k].share_amount_caught, 1))
+                       for k in ("model", "amount"))
+    assert got == {  # the readme daily budget table
+        10: ((10, 144.37, 1.9), (0, 0.0, 0.0)),
+        50: ((47, 3787.83, 49.0), (0, 0.0, 0.0)),
+        100: ((58, 5093.21, 65.9), (0, 0.0, 0.0)),
+        200: ((62, 5361.17, 69.4), (0, 0.0, 0.0)),
+        500: ((65, 6010.53, 77.8), (2, 2601.92, 33.7)),
+        1000: ((66, 6013.67, 77.8), (3, 3598.19, 46.6)),
+    }
+    steps = range(10, 1001, 10)  # every slider position
+    first = next(n for n in steps if capacity.budget(test, n, "amount").caught_frauds)
+    assert first == 220  # the 1504.93 fraud is the 219th largest test amount
