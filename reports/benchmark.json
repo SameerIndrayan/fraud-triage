@@ -329,12 +329,12 @@
         }
       ],
       "timing_seconds": {
-        "fit": 0.276,
-        "score_test": 0.0023,
-        "bootstrap": 10.39,
-        "threshold_study": 14.14
+        "fit": 0.291,
+        "score_test": 0.0027,
+        "bootstrap": 10.63,
+        "threshold_study": 13.87
       },
-      "score_rows_per_second": 24758466
+      "score_rows_per_second": 21249521
     },
     {
       "model": "random_forest",
@@ -635,12 +635,12 @@
         }
       ],
       "timing_seconds": {
-        "fit": 6.103,
-        "score_test": 0.044,
-        "bootstrap": 4.48,
-        "threshold_study": 13.32
+        "fit": 5.934,
+        "score_test": 0.0451,
+        "bootstrap": 4.81,
+        "threshold_study": 13.05
       },
-      "score_rows_per_second": 1295925
+      "score_rows_per_second": 1264137
     },
     {
       "model": "xgboost",
@@ -941,17 +941,1358 @@
         }
       ],
       "timing_seconds": {
-        "fit": 2.805,
-        "score_test": 0.0111,
-        "bootstrap": 10.37,
-        "threshold_study": 14.66
+        "fit": 2.665,
+        "score_test": 0.011,
+        "bootstrap": 9.75,
+        "threshold_study": 13.72
       },
-      "score_rows_per_second": 5141168
+      "score_rows_per_second": 5163753
     }
   ],
   "timing_seconds": {
-    "load": 0.125,
-    "cost_curve_test": 0.0039
+    "load": 0.131,
+    "cost_curve_test": 0.0037,
+    "windows": 15.87
   },
-  "machine": "Darwin arm64, python 3.11.16"
+  "machine": "Darwin arm64, python 3.11.16",
+  "windows": [
+    {
+      "window": 1,
+      "split": [
+        {
+          "part": "train",
+          "rows": 56959,
+          "frauds": 157,
+          "fraud_rate": 0.002756368616022051,
+          "time_from": 0.0,
+          "time_to": 47693.0
+        },
+        {
+          "part": "val",
+          "rows": 56962,
+          "frauds": 84,
+          "fraud_rate": 0.0014746673220743653,
+          "time_from": 47694.0,
+          "time_to": 73260.0
+        },
+        {
+          "part": "test",
+          "rows": 56961,
+          "frauds": 119,
+          "fraud_rate": 0.002089148715787995,
+          "time_from": 73261.0,
+          "time_to": 120395.0
+        }
+      ],
+      "no_skill": 0.002089148715787995,
+      "models": [
+        {
+          "model": "logistic",
+          "average_precision": 0.6782860103906896,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.6628684572781863,
+              "test_at_val_threshold": {
+                "threshold": 0.6628684572781863,
+                "alerts": 601,
+                "caught_frauds": 91,
+                "missed_frauds": 28,
+                "caught_amount": 8339.989999999998,
+                "missed_amount": 2940.7599999999998,
+                "review_cost": 1202.0,
+                "total": 4142.76
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 823,
+                "caught_frauds": 91,
+                "missed_frauds": 28,
+                "caught_amount": 8339.989999999998,
+                "missed_amount": 2940.7599999999998,
+                "review_cost": 1646.0,
+                "total": 4586.76
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9990901797650132,
+                "alerts": 104,
+                "caught_frauds": 77,
+                "missed_frauds": 42,
+                "caught_amount": 7739.620000000001,
+                "missed_amount": 3541.1299999999997,
+                "review_cost": 208.0,
+                "total": 3749.1299999999997
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.993088079306508,
+              "test_at_val_threshold": {
+                "threshold": 0.993088079306508,
+                "alerts": 129,
+                "caught_frauds": 85,
+                "missed_frauds": 34,
+                "caught_amount": 7747.620000000001,
+                "missed_amount": 3533.1299999999997,
+                "review_cost": 645.0,
+                "total": 4178.129999999999
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 823,
+                "caught_frauds": 91,
+                "missed_frauds": 28,
+                "caught_amount": 8339.989999999998,
+                "missed_amount": 2940.7599999999998,
+                "review_cost": 4115.0,
+                "total": 7055.76
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9990901797650132,
+                "alerts": 104,
+                "caught_frauds": 77,
+                "missed_frauds": 42,
+                "caught_amount": 7739.620000000001,
+                "missed_amount": 3541.1299999999997,
+                "review_cost": 520.0,
+                "total": 4061.1299999999997
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.9969942842096858,
+              "test_at_val_threshold": {
+                "threshold": 0.9969942842096858,
+                "alerts": 115,
+                "caught_frauds": 78,
+                "missed_frauds": 41,
+                "caught_amount": 7740.620000000001,
+                "missed_amount": 3540.1299999999997,
+                "review_cost": 2300.0,
+                "total": 5840.129999999999
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 823,
+                "caught_frauds": 91,
+                "missed_frauds": 28,
+                "caught_amount": 8339.989999999998,
+                "missed_amount": 2940.7599999999998,
+                "review_cost": 16460.0,
+                "total": 19400.76
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9990901797650132,
+                "alerts": 104,
+                "caught_frauds": 77,
+                "missed_frauds": 42,
+                "caught_amount": 7739.620000000001,
+                "missed_amount": 3541.1299999999997,
+                "review_cost": 2080.0,
+                "total": 5621.129999999999
+              }
+            }
+          ]
+        },
+        {
+          "model": "random_forest",
+          "average_precision": 0.8085269308151862,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.3020169966811655,
+              "test_at_val_threshold": {
+                "threshold": 0.3020169966811655,
+                "alerts": 125,
+                "caught_frauds": 95,
+                "missed_frauds": 24,
+                "caught_amount": 7867.210000000002,
+                "missed_amount": 3413.54,
+                "review_cost": 250.0,
+                "total": 3663.54
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 103,
+                "caught_frauds": 90,
+                "missed_frauds": 29,
+                "caught_amount": 7601.990000000001,
+                "missed_amount": 3678.76,
+                "review_cost": 206.0,
+                "total": 3884.76
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.1026705004660026,
+                "alerts": 225,
+                "caught_frauds": 105,
+                "missed_frauds": 14,
+                "caught_amount": 8445.699999999999,
+                "missed_amount": 2835.0499999999997,
+                "review_cost": 450.0,
+                "total": 3285.0499999999997
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.3020169966811655,
+              "test_at_val_threshold": {
+                "threshold": 0.3020169966811655,
+                "alerts": 125,
+                "caught_frauds": 95,
+                "missed_frauds": 24,
+                "caught_amount": 7867.210000000002,
+                "missed_amount": 3413.54,
+                "review_cost": 625.0,
+                "total": 4038.54
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 103,
+                "caught_frauds": 90,
+                "missed_frauds": 29,
+                "caught_amount": 7601.990000000001,
+                "missed_amount": 3678.76,
+                "review_cost": 515.0,
+                "total": 4193.76
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.48785842450464095,
+                "alerts": 105,
+                "caught_frauds": 92,
+                "missed_frauds": 27,
+                "caught_amount": 7864.210000000002,
+                "missed_amount": 3416.5399999999995,
+                "review_cost": 525.0,
+                "total": 3941.5399999999995
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.3814085913768283,
+              "test_at_val_threshold": {
+                "threshold": 0.3814085913768283,
+                "alerts": 115,
+                "caught_frauds": 93,
+                "missed_frauds": 26,
+                "caught_amount": 7865.21,
+                "missed_amount": 3415.5399999999995,
+                "review_cost": 2300.0,
+                "total": 5715.539999999999
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 103,
+                "caught_frauds": 90,
+                "missed_frauds": 29,
+                "caught_amount": 7601.990000000001,
+                "missed_amount": 3678.76,
+                "review_cost": 2060.0,
+                "total": 5738.76
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.48785842450464095,
+                "alerts": 105,
+                "caught_frauds": 92,
+                "missed_frauds": 27,
+                "caught_amount": 7864.210000000002,
+                "missed_amount": 3416.5399999999995,
+                "review_cost": 2100.0,
+                "total": 5516.539999999999
+              }
+            }
+          ]
+        },
+        {
+          "model": "xgboost",
+          "average_precision": 0.788175366488333,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.39644917845726013,
+              "test_at_val_threshold": {
+                "threshold": 0.39644917845726013,
+                "alerts": 155,
+                "caught_frauds": 97,
+                "missed_frauds": 22,
+                "caught_amount": 7869.21,
+                "missed_amount": 3411.5400000000004,
+                "review_cost": 310.0,
+                "total": 3721.5400000000004
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 145,
+                "caught_frauds": 96,
+                "missed_frauds": 23,
+                "caught_amount": 7868.21,
+                "missed_amount": 3412.54,
+                "review_cost": 290.0,
+                "total": 3702.54
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.004427898675203323,
+                "alerts": 566,
+                "caught_frauds": 109,
+                "missed_frauds": 10,
+                "caught_amount": 9292.309999999998,
+                "missed_amount": 1988.44,
+                "review_cost": 1132.0,
+                "total": 3120.44
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.39644917845726013,
+              "test_at_val_threshold": {
+                "threshold": 0.39644917845726013,
+                "alerts": 155,
+                "caught_frauds": 97,
+                "missed_frauds": 22,
+                "caught_amount": 7869.21,
+                "missed_amount": 3411.5400000000004,
+                "review_cost": 775.0,
+                "total": 4186.540000000001
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 145,
+                "caught_frauds": 96,
+                "missed_frauds": 23,
+                "caught_amount": 7868.21,
+                "missed_amount": 3412.54,
+                "review_cost": 725.0,
+                "total": 4137.54
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.1184810996055603,
+                "alerts": 196,
+                "caught_frauds": 100,
+                "missed_frauds": 19,
+                "caught_amount": 8442.689999999999,
+                "missed_amount": 2838.06,
+                "review_cost": 980.0,
+                "total": 3818.06
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.39644917845726013,
+              "test_at_val_threshold": {
+                "threshold": 0.39644917845726013,
+                "alerts": 155,
+                "caught_frauds": 97,
+                "missed_frauds": 22,
+                "caught_amount": 7869.21,
+                "missed_amount": 3411.5400000000004,
+                "review_cost": 3100.0,
+                "total": 6511.540000000001
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 145,
+                "caught_frauds": 96,
+                "missed_frauds": 23,
+                "caught_amount": 7868.21,
+                "missed_amount": 3412.54,
+                "review_cost": 2900.0,
+                "total": 6312.54
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 119,
+                "caught_amount": 0.0,
+                "missed_amount": 11280.749999999998,
+                "review_cost": 0.0,
+                "total": 11280.749999999998
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9879779815673828,
+                "alerts": 96,
+                "caught_frauds": 86,
+                "missed_frauds": 33,
+                "caught_amount": 7407.330000000002,
+                "missed_amount": 3873.4199999999996,
+                "review_cost": 1920.0,
+                "total": 5793.42
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": 2,
+      "split": [
+        {
+          "part": "train",
+          "rows": 113921,
+          "frauds": 241,
+          "fraud_rate": 0.002115501092862598,
+          "time_from": 0.0,
+          "time_to": 73260.0
+        },
+        {
+          "part": "val",
+          "rows": 56961,
+          "frauds": 119,
+          "fraud_rate": 0.002089148715787995,
+          "time_from": 73261.0,
+          "time_to": 120395.0
+        },
+        {
+          "part": "test",
+          "rows": 56963,
+          "frauds": 57,
+          "fraud_rate": 0.0010006495444411284,
+          "time_from": 120396.0,
+          "time_to": 145247.0
+        }
+      ],
+      "no_skill": 0.0010006495444411284,
+      "models": [
+        {
+          "model": "logistic",
+          "average_precision": 0.7003408792148279,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.9999440085452289,
+              "test_at_val_threshold": {
+                "threshold": 0.9999440085452289,
+                "alerts": 54,
+                "caught_frauds": 39,
+                "missed_frauds": 18,
+                "caught_amount": 7428.41,
+                "missed_amount": 4802.68,
+                "review_cost": 108.0,
+                "total": 4910.68
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 2112,
+                "caught_frauds": 51,
+                "missed_frauds": 6,
+                "caught_amount": 9984.349999999999,
+                "missed_amount": 2246.74,
+                "review_cost": 4224.0,
+                "total": 6470.74
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.724754242042777,
+                "alerts": 976,
+                "caught_frauds": 50,
+                "missed_frauds": 7,
+                "caught_amount": 9961.88,
+                "missed_amount": 2269.2099999999996,
+                "review_cost": 1952.0,
+                "total": 4221.209999999999
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.9999936815163085,
+              "test_at_val_threshold": {
+                "threshold": 0.9999936815163085,
+                "alerts": 38,
+                "caught_frauds": 33,
+                "missed_frauds": 24,
+                "caught_amount": 6878.530000000001,
+                "missed_amount": 5352.5599999999995,
+                "review_cost": 190.0,
+                "total": 5542.5599999999995
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 2112,
+                "caught_frauds": 51,
+                "missed_frauds": 6,
+                "caught_amount": 9984.349999999999,
+                "missed_amount": 2246.74,
+                "review_cost": 10560.0,
+                "total": 12806.74
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9999039074857238,
+                "alerts": 60,
+                "caught_frauds": 41,
+                "missed_frauds": 16,
+                "caught_amount": 7753.999999999999,
+                "missed_amount": 4477.09,
+                "review_cost": 300.0,
+                "total": 4777.09
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.9999936815163085,
+              "test_at_val_threshold": {
+                "threshold": 0.9999936815163085,
+                "alerts": 38,
+                "caught_frauds": 33,
+                "missed_frauds": 24,
+                "caught_amount": 6878.530000000001,
+                "missed_amount": 5352.5599999999995,
+                "review_cost": 760.0,
+                "total": 6112.5599999999995
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 2112,
+                "caught_frauds": 51,
+                "missed_frauds": 6,
+                "caught_amount": 9984.349999999999,
+                "missed_amount": 2246.74,
+                "review_cost": 42240.0,
+                "total": 44486.74
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9999039074857238,
+                "alerts": 60,
+                "caught_frauds": 41,
+                "missed_frauds": 16,
+                "caught_amount": 7753.999999999999,
+                "missed_amount": 4477.09,
+                "review_cost": 1200.0,
+                "total": 5677.09
+              }
+            }
+          ]
+        },
+        {
+          "model": "random_forest",
+          "average_precision": 0.7709066630582846,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.11948172631651793,
+              "test_at_val_threshold": {
+                "threshold": 0.11948172631651793,
+                "alerts": 111,
+                "caught_frauds": 44,
+                "missed_frauds": 13,
+                "caught_amount": 7757.0,
+                "missed_amount": 4474.09,
+                "review_cost": 222.0,
+                "total": 4696.09
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 45,
+                "caught_frauds": 41,
+                "missed_frauds": 16,
+                "caught_amount": 7430.639999999999,
+                "missed_amount": 4800.450000000001,
+                "review_cost": 90.0,
+                "total": 4890.450000000001
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.03976617898926171,
+                "alerts": 528,
+                "caught_frauds": 49,
+                "missed_frauds": 8,
+                "caught_amount": 9685.710000000001,
+                "missed_amount": 2545.3799999999997,
+                "review_cost": 1056.0,
+                "total": 3601.3799999999997
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.11948172631651793,
+              "test_at_val_threshold": {
+                "threshold": 0.11948172631651793,
+                "alerts": 111,
+                "caught_frauds": 44,
+                "missed_frauds": 13,
+                "caught_amount": 7757.0,
+                "missed_amount": 4474.09,
+                "review_cost": 555.0,
+                "total": 5029.09
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 45,
+                "caught_frauds": 41,
+                "missed_frauds": 16,
+                "caught_amount": 7430.639999999999,
+                "missed_amount": 4800.450000000001,
+                "review_cost": 225.0,
+                "total": 5025.450000000001
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.4622478771437517,
+                "alerts": 46,
+                "caught_frauds": 42,
+                "missed_frauds": 15,
+                "caught_amount": 7755.2300000000005,
+                "missed_amount": 4475.860000000001,
+                "review_cost": 230.0,
+                "total": 4705.860000000001
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.5655776175904714,
+              "test_at_val_threshold": {
+                "threshold": 0.5655776175904714,
+                "alerts": 43,
+                "caught_frauds": 40,
+                "missed_frauds": 17,
+                "caught_amount": 7430.64,
+                "missed_amount": 4800.45,
+                "review_cost": 860.0,
+                "total": 5660.45
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 45,
+                "caught_frauds": 41,
+                "missed_frauds": 16,
+                "caught_amount": 7430.639999999999,
+                "missed_amount": 4800.450000000001,
+                "review_cost": 900.0,
+                "total": 5700.450000000001
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.4622478771437517,
+                "alerts": 46,
+                "caught_frauds": 42,
+                "missed_frauds": 15,
+                "caught_amount": 7755.2300000000005,
+                "missed_amount": 4475.860000000001,
+                "review_cost": 920.0,
+                "total": 5395.860000000001
+              }
+            }
+          ]
+        },
+        {
+          "model": "xgboost",
+          "average_precision": 0.7606435540703973,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.041210729628801346,
+              "test_at_val_threshold": {
+                "threshold": 0.041210729628801346,
+                "alerts": 416,
+                "caught_frauds": 47,
+                "missed_frauds": 10,
+                "caught_amount": 7783.45,
+                "missed_amount": 4447.639999999999,
+                "review_cost": 832.0,
+                "total": 5279.639999999999
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 86,
+                "caught_frauds": 44,
+                "missed_frauds": 13,
+                "caught_amount": 7757.0,
+                "missed_amount": 4474.09,
+                "review_cost": 172.0,
+                "total": 4646.09
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.953738808631897,
+                "alerts": 51,
+                "caught_frauds": 43,
+                "missed_frauds": 14,
+                "caught_amount": 7756.000000000001,
+                "missed_amount": 4475.09,
+                "review_cost": 102.0,
+                "total": 4577.09
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.041210729628801346,
+              "test_at_val_threshold": {
+                "threshold": 0.041210729628801346,
+                "alerts": 416,
+                "caught_frauds": 47,
+                "missed_frauds": 10,
+                "caught_amount": 7783.45,
+                "missed_amount": 4447.639999999999,
+                "review_cost": 2080.0,
+                "total": 6527.639999999999
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 86,
+                "caught_frauds": 44,
+                "missed_frauds": 13,
+                "caught_amount": 7757.0,
+                "missed_amount": 4474.09,
+                "review_cost": 430.0,
+                "total": 4904.09
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.953738808631897,
+                "alerts": 51,
+                "caught_frauds": 43,
+                "missed_frauds": 14,
+                "caught_amount": 7756.000000000001,
+                "missed_amount": 4475.09,
+                "review_cost": 255.0,
+                "total": 4730.09
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.9708525538444519,
+              "test_at_val_threshold": {
+                "threshold": 0.9708525538444519,
+                "alerts": 48,
+                "caught_frauds": 42,
+                "missed_frauds": 15,
+                "caught_amount": 7431.410000000001,
+                "missed_amount": 4799.68,
+                "review_cost": 960.0,
+                "total": 5759.68
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 86,
+                "caught_frauds": 44,
+                "missed_frauds": 13,
+                "caught_amount": 7757.0,
+                "missed_amount": 4474.09,
+                "review_cost": 1720.0,
+                "total": 6194.09
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 57,
+                "caught_amount": 0.0,
+                "missed_amount": 12231.09,
+                "review_cost": 0.0,
+                "total": 12231.09
+              },
+              "test_hindsight_best": {
+                "threshold": 0.953738808631897,
+                "alerts": 51,
+                "caught_frauds": 43,
+                "missed_frauds": 14,
+                "caught_amount": 7756.000000000001,
+                "missed_amount": 4475.09,
+                "review_cost": 1020.0,
+                "total": 5495.09
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "window": 3,
+      "split": [
+        {
+          "part": "train",
+          "rows": 170882,
+          "frauds": 360,
+          "fraud_rate": 0.002106716915766435,
+          "time_from": 0.0,
+          "time_to": 120395.0
+        },
+        {
+          "part": "val",
+          "rows": 56963,
+          "frauds": 57,
+          "fraud_rate": 0.0010006495444411284,
+          "time_from": 120396.0,
+          "time_to": 145247.0
+        },
+        {
+          "part": "test",
+          "rows": 56962,
+          "frauds": 75,
+          "fraud_rate": 0.001316667251852112,
+          "time_from": 145248.0,
+          "time_to": 172792.0
+        }
+      ],
+      "no_skill": 0.001316667251852112,
+      "models": [
+        {
+          "model": "logistic",
+          "average_precision": 0.7451040019280694,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.8857391023682797,
+              "test_at_val_threshold": {
+                "threshold": 0.8857391023682797,
+                "alerts": 291,
+                "caught_frauds": 64,
+                "missed_frauds": 11,
+                "caught_amount": 5361.98,
+                "missed_amount": 2367.28,
+                "review_cost": 582.0,
+                "total": 2949.28
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 1518,
+                "caught_frauds": 67,
+                "missed_frauds": 8,
+                "caught_amount": 5387.96,
+                "missed_amount": 2341.3,
+                "review_cost": 3036.0,
+                "total": 5377.3
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9825041916046373,
+                "alerts": 125,
+                "caught_frauds": 61,
+                "missed_frauds": 14,
+                "caught_amount": 5343.78,
+                "missed_amount": 2385.48,
+                "review_cost": 250.0,
+                "total": 2635.48
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.9999869732891165,
+              "test_at_val_threshold": {
+                "threshold": 0.9999869732891165,
+                "alerts": 53,
+                "caught_frauds": 50,
+                "missed_frauds": 25,
+                "caught_amount": 4392.58,
+                "missed_amount": 3336.6800000000003,
+                "review_cost": 265.0,
+                "total": 3601.6800000000003
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 1518,
+                "caught_frauds": 67,
+                "missed_frauds": 8,
+                "caught_amount": 5387.96,
+                "missed_amount": 2341.3,
+                "review_cost": 7590.0,
+                "total": 9931.3
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9998963679301491,
+                "alerts": 73,
+                "caught_frauds": 55,
+                "missed_frauds": 20,
+                "caught_amount": 5089.2300000000005,
+                "missed_amount": 2640.03,
+                "review_cost": 365.0,
+                "total": 3005.03
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.9999957496264034,
+              "test_at_val_threshold": {
+                "threshold": 0.9999957496264034,
+                "alerts": 50,
+                "caught_frauds": 49,
+                "missed_frauds": 26,
+                "caught_amount": 4383.29,
+                "missed_amount": 3345.9700000000003,
+                "review_cost": 1000.0,
+                "total": 4345.97
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 1518,
+                "caught_frauds": 67,
+                "missed_frauds": 8,
+                "caught_amount": 5387.96,
+                "missed_amount": 2341.3,
+                "review_cost": 30360.0,
+                "total": 32701.3
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9998963679301491,
+                "alerts": 73,
+                "caught_frauds": 55,
+                "missed_frauds": 20,
+                "caught_amount": 5089.2300000000005,
+                "missed_amount": 2640.03,
+                "review_cost": 1460.0,
+                "total": 4100.030000000001
+              }
+            }
+          ]
+        },
+        {
+          "model": "random_forest",
+          "average_precision": 0.8062210443773759,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.026500374146640384,
+              "test_at_val_threshold": {
+                "threshold": 0.026500374146640384,
+                "alerts": 472,
+                "caught_frauds": 65,
+                "missed_frauds": 10,
+                "caught_amount": 5379.37,
+                "missed_amount": 2349.89,
+                "review_cost": 944.0,
+                "total": 3293.89
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 65,
+                "caught_frauds": 57,
+                "missed_frauds": 18,
+                "caught_amount": 5090.990000000001,
+                "missed_amount": 2638.27,
+                "review_cost": 130.0,
+                "total": 2768.27
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.2749928663581277,
+                "alerts": 71,
+                "caught_frauds": 58,
+                "missed_frauds": 17,
+                "caught_amount": 5328.25,
+                "missed_amount": 2401.0099999999998,
+                "review_cost": 142.0,
+                "total": 2543.0099999999998
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.026500374146640384,
+              "test_at_val_threshold": {
+                "threshold": 0.026500374146640384,
+                "alerts": 472,
+                "caught_frauds": 65,
+                "missed_frauds": 10,
+                "caught_amount": 5379.37,
+                "missed_amount": 2349.89,
+                "review_cost": 2360.0,
+                "total": 4709.889999999999
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 65,
+                "caught_frauds": 57,
+                "missed_frauds": 18,
+                "caught_amount": 5090.990000000001,
+                "missed_amount": 2638.27,
+                "review_cost": 325.0,
+                "total": 2963.27
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.2749928663581277,
+                "alerts": 71,
+                "caught_frauds": 58,
+                "missed_frauds": 17,
+                "caught_amount": 5328.25,
+                "missed_amount": 2401.0099999999998,
+                "review_cost": 355.0,
+                "total": 2756.0099999999998
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.3224931507427925,
+              "test_at_val_threshold": {
+                "threshold": 0.3224931507427925,
+                "alerts": 68,
+                "caught_frauds": 57,
+                "missed_frauds": 18,
+                "caught_amount": 5090.990000000001,
+                "missed_amount": 2638.27,
+                "review_cost": 1360.0,
+                "total": 3998.27
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 65,
+                "caught_frauds": 57,
+                "missed_frauds": 18,
+                "caught_amount": 5090.990000000001,
+                "missed_amount": 2638.27,
+                "review_cost": 1300.0,
+                "total": 3938.27
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.2749928663581277,
+                "alerts": 71,
+                "caught_frauds": 58,
+                "missed_frauds": 17,
+                "caught_amount": 5328.25,
+                "missed_amount": 2401.0099999999998,
+                "review_cost": 1420.0,
+                "total": 3821.0099999999998
+              }
+            }
+          ]
+        },
+        {
+          "model": "xgboost",
+          "average_precision": 0.788236315772133,
+          "costs": [
+            {
+              "fee": 2.0,
+              "val_threshold": 0.12869025766849518,
+              "test_at_val_threshold": {
+                "threshold": 0.12869025766849518,
+                "alerts": 203,
+                "caught_frauds": 62,
+                "missed_frauds": 13,
+                "caught_amount": 5361.17,
+                "missed_amount": 2368.09,
+                "review_cost": 406.0,
+                "total": 2774.09
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 92,
+                "caught_frauds": 58,
+                "missed_frauds": 17,
+                "caught_amount": 5093.210000000001,
+                "missed_amount": 2636.0499999999997,
+                "review_cost": 184.0,
+                "total": 2820.0499999999997
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.03716501221060753,
+                "alerts": 476,
+                "caught_frauds": 65,
+                "missed_frauds": 10,
+                "caught_amount": 6010.529999999999,
+                "missed_amount": 1718.7300000000002,
+                "review_cost": 952.0,
+                "total": 2670.7300000000005
+              }
+            },
+            {
+              "fee": 5.0,
+              "val_threshold": 0.12869025766849518,
+              "test_at_val_threshold": {
+                "threshold": 0.12869025766849518,
+                "alerts": 203,
+                "caught_frauds": 62,
+                "missed_frauds": 13,
+                "caught_amount": 5361.17,
+                "missed_amount": 2368.09,
+                "review_cost": 1015.0,
+                "total": 3383.09
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 92,
+                "caught_frauds": 58,
+                "missed_frauds": 17,
+                "caught_amount": 5093.210000000001,
+                "missed_amount": 2636.0499999999997,
+                "review_cost": 460.0,
+                "total": 3096.0499999999997
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9094719290733337,
+                "alerts": 65,
+                "caught_frauds": 57,
+                "missed_frauds": 18,
+                "caught_amount": 5090.990000000001,
+                "missed_amount": 2638.27,
+                "review_cost": 325.0,
+                "total": 2963.27
+              }
+            },
+            {
+              "fee": 20.0,
+              "val_threshold": 0.9676189422607422,
+              "test_at_val_threshold": {
+                "threshold": 0.9676189422607422,
+                "alerts": 62,
+                "caught_frauds": 56,
+                "missed_frauds": 19,
+                "caught_amount": 4094.7200000000003,
+                "missed_amount": 3634.5400000000004,
+                "review_cost": 1240.0,
+                "total": 4874.540000000001
+              },
+              "test_at_default_05": {
+                "threshold": 0.5,
+                "alerts": 92,
+                "caught_frauds": 58,
+                "missed_frauds": 17,
+                "caught_amount": 5093.210000000001,
+                "missed_amount": 2636.0499999999997,
+                "review_cost": 1840.0,
+                "total": 4476.049999999999
+              },
+              "test_flag_nothing": {
+                "threshold": null,
+                "alerts": 0,
+                "caught_frauds": 0,
+                "missed_frauds": 75,
+                "caught_amount": 0.0,
+                "missed_amount": 7729.26,
+                "review_cost": 0.0,
+                "total": 7729.26
+              },
+              "test_hindsight_best": {
+                "threshold": 0.9094719290733337,
+                "alerts": 65,
+                "caught_frauds": 57,
+                "missed_frauds": 18,
+                "caught_amount": 5090.990000000001,
+                "missed_amount": 2638.27,
+                "review_cost": 1300.0,
+                "total": 3938.27
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
