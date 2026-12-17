@@ -143,7 +143,16 @@ def test_stale_reason_names_the_first_difference():
 
 
 @pytest.mark.full_data
-def test_full_key_points_at_the_committed_fit(full):
+def test_full_artifact_is_the_committed_fit_and_round_trips(full, tmp_path):
     key = artifact.expected_key(full, "full")
     assert key["xgboost_fit"] == hashlib.sha256(pipeline.XGB_FULL.read_bytes()).hexdigest()
-    assert key["data_sha256"] == artifact.data_checksum(full)
+    built = artifact.build(full, "full")  # still fits logistic and the forest, the slow part the page now skips
+    _, _, val, test = pipeline.saved_parts(full)
+    assert np.array_equal(built.test["score"].to_numpy(), test["score"].to_numpy())  # xgboost is the committed fit, not a refit
+    assert np.array_equal(built.val["score"].to_numpy(), val["score"].to_numpy())
+    back = artifact.load(artifact.save(built, tmp_path / "app_full"))
+    assert back.test.index.equals(built.test.index)  # row ids of the full file survive parquet
+    for name, s in built.test_scores.items():
+        assert np.array_equal(back.test_scores[name], s)
+    _, status = artifact.load_or_build(full, "full", tmp_path / "app_full")
+    assert status == "loaded app_full"
