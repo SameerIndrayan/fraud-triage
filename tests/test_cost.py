@@ -41,3 +41,55 @@ def test_flag_everything_costs_only_fees():
 def test_length_mismatch_raises():
     with pytest.raises(ValueError):
         cost.cost_at([1, 0], [0.1], [1, 2], 0.5, 1)
+
+
+def test_curve_matches_paper_table_at_fee_50():
+    # costs worked out by hand: missed amount + 50 per alert
+    curve = cost.cost_curve(Y, SCORE, AMOUNT, fee=50)
+    assert curve["threshold"].tolist() == [np.inf] + SCORE
+    assert curve["alerts"].tolist() == [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    assert curve["total"].tolist() == [460, 410, 460, 490, 540, 290, 340, 390, 400]
+
+
+def test_best_threshold_at_fee_50_is_040():
+    best = cost.best_threshold(Y, SCORE, AMOUNT, fee=50)
+    assert best.threshold == 0.40
+    assert best.total == 290  # missed 40 + 5 alerts x 50
+
+
+def test_best_threshold_at_fee_5_flags_everything():
+    best = cost.best_threshold(Y, SCORE, AMOUNT, fee=5)
+    assert best.threshold == 0.10
+    assert best.total == 40
+
+
+def test_best_threshold_tie_keeps_fewer_alerts():
+    # t=0.9 costs 20 missed + 10 fee = 30, t=0.3 costs 0 missed + 30 fee = 30, take 0.9
+    best = cost.best_threshold([1, 0, 1], [0.9, 0.6, 0.3], [30, 0, 20], fee=10)
+    assert best.threshold == 0.9
+    assert best.alerts == 1
+    assert best.total == 30
+
+
+def test_huge_fee_means_flag_nothing():
+    best = cost.best_threshold(Y, SCORE, AMOUNT, fee=1e6)
+    assert best.threshold == np.inf
+    assert best.alerts == 0
+
+
+def test_tied_scores_are_one_cut_off():
+    # two rows share 0.5 so you cannot flag just one of them
+    curve = cost.cost_curve([1, 0, 1], [0.5, 0.5, 0.2], [10, 0, 10], fee=1)
+    assert curve["threshold"].tolist() == [np.inf, 0.5, 0.2]
+    assert curve["alerts"].tolist() == [0, 2, 3]
+
+
+def test_curve_agrees_with_cost_at_on_extract(extract):
+    rng = np.random.default_rng(0)
+    score = rng.random(len(extract))
+    y, amt = extract["Class"].to_numpy(), extract["Amount"].to_numpy()
+    curve = cost.cost_curve(y, score, amt, fee=5)
+    for i in [0, 1, 100, 3000, len(curve["threshold"]) - 1]:
+        c = cost.cost_at(y, score, amt, curve["threshold"][i], fee=5)
+        assert c.alerts == curve["alerts"][i]
+        assert c.total == pytest.approx(curve["total"][i])
