@@ -147,3 +147,26 @@ def test_saved_xgboost_is_the_benchmark_fit(full):
         assert on_test.alerts == c["test_at_val_threshold"]["alerts"]
         assert on_test.caught_frauds == c["test_at_val_threshold"]["caught_frauds"]
         assert on_test.total == pytest.approx(c["test_at_val_threshold"]["total"], abs=1e-6)
+
+
+@pytest.mark.full_data
+def test_budget_numbers_in_readme(full):
+    from fraud_triage import capacity, pipeline
+
+    _, _, _, test = pipeline.saved_parts(full)  # the fit the page loads on the full file
+    got = {}
+    for n in (10, 50, 100, 200, 500, 1000):
+        r = capacity.compare(test, n)
+        got[n] = tuple((r[k].caught_frauds, round(r[k].caught_amount, 2), round(100 * r[k].share_amount_caught, 1))
+                       for k in ("model", "amount"))
+    assert got == {  # the readme daily budget table
+        10: ((10, 144.37, 1.9), (0, 0.0, 0.0)),
+        50: ((47, 3787.83, 49.0), (0, 0.0, 0.0)),
+        100: ((58, 5093.21, 65.9), (0, 0.0, 0.0)),
+        200: ((62, 5361.17, 69.4), (0, 0.0, 0.0)),
+        500: ((65, 6010.53, 77.8), (2, 2601.92, 33.7)),
+        1000: ((66, 6013.67, 77.8), (3, 3598.19, 46.6)),
+    }
+    steps = range(10, 1001, 10)  # every slider position
+    first = next(n for n in steps if capacity.budget(test, n, "amount").caught_frauds)
+    assert first == 220  # the 1504.93 fraud is the 219th largest test amount
