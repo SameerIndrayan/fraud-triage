@@ -59,8 +59,15 @@ def test_same_seed_gives_same_scores(extract, name):
     s = time_split(extract)
     p1 = models.score(models.fit(models.build(name, s.train["Class"], seed=1), s.train), s.test)
     p2 = models.score(models.fit(models.build(name, s.train["Class"], seed=1), s.train), s.test)
-    # the forest adds up tree votes across threads in whatever order they finish so the last bit can differ (seen 1e-16)
-    assert np.allclose(p1, p2, rtol=0, atol=1e-12)
+    assert np.array_equal(p1, p2)  # bit for bit, score sums the forest trees in a fixed order
+
+
+def test_forest_scores_repeat_bit_for_bit_and_keep_n_jobs(extract):
+    s = time_split(extract)
+    m = models.fit(models.build("random_forest", s.train["Class"], seed=0), s.train)
+    runs = [models.score(m, s.test) for _ in range(5)]  # parallel predict used to drift by 1e-16 between calls
+    assert all(np.array_equal(runs[0], r) for r in runs[1:])
+    assert m.n_jobs == -1  # score puts the fit setting back
 
 
 def test_forest_seed_changes_scores(extract):

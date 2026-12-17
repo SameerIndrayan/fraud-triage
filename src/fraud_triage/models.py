@@ -80,4 +80,11 @@ def fit(model, train: pd.DataFrame, target: str = "Class"):
 
 
 def score(model, df: pd.DataFrame) -> np.ndarray:
+    if isinstance(model, RandomForestClassifier) and model.n_jobs not in (None, 1):
+        n_jobs = model.n_jobs  # fit stays parallel, each tree has its own seed so that part is repeatable
+        model.n_jobs = 1  # parallel predict adds tree probs in thread finish order so scores move by 1 ulp run to run
+        try:
+            return model.predict_proba(df[MODEL_FEATURES])[:, 1]  # trees summed in a fixed order now
+        finally:
+            model.n_jobs = n_jobs  # put it back so a saved model looks the same as before
     return model.predict_proba(df[MODEL_FEATURES])[:, 1]  # probability-like fraud score in [0, 1]
