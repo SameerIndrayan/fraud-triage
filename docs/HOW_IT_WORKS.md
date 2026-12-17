@@ -191,3 +191,55 @@ Window 3 is exactly the 60 / 20 / 20 split of section 4. That holds on the real 
 - **The random forest problem from section 10 is one period.** In window 3 the forest's choice at fees 2 and 5 raised 472 test alerts and lost to 0.5 badly. In windows 1 and 2 the same rule raised 111 to 125 alerts and beat 0.5 five times out of six. The low cut-off comes from one validation block (hours 33.4 to 40.3), which is the change between periods that section 10 suspected.
 
 Window 2 has the lowest average precision for both tree models, and its test block has only 57 frauds, the fewest of the three. Whether that block is harder or just small cannot be told apart from three windows.
+
+## 12. A fixed number of reviews per day
+
+Sections 8 to 11 price every alert with a fee. Many fraud teams do not think that way: they have a fixed number of analysts, so they can review about N cases a day whatever the fee. The question then is not "where is the cheapest threshold" but "which N cases should we look at today". `capacity.py` answers it two ways and compares them.
+
+### The two rules
+
+- **Model rule**: within each day, review the N transactions with the highest model score.
+- **Amount rule**: within each day, review the N largest transactions. This needs no model at all, so it is the baseline a model has to beat. It is a fair rival: big transactions are where the big losses are, and a model that only catches small frauds can lose to it in dollars.
+
+The day comes from `Time`, which counts seconds from the first transaction: day = floor(Time / 86400). Seconds 0 to 86,399 are day 0 and 86,400 starts day 1. The data covers two days: 144,786 transactions on day 0 and 140,021 on day 1 (the last `Time` is 172,792).
+
+If a day has fewer than N transactions, all of them are reviewed, so the number of alerts on a day is always min(N, rows that day). A test checks this for N from 0 to 10 on a hand-built table with 5, 1 and 3 rows on its three days.
+
+Ties: if two transactions in a day have the same score (or the same amount for the amount rule), the earlier `Time` goes first, and if `Time` is also equal, the row that comes first in the table. That makes the pick the same on every run and, when times differ, independent of how the rows happen to be ordered (a test shuffles the table 20 times and gets the same rows).
+
+Both rules report alerts per day, frauds caught and fraud dollars caught (a reviewed fraud is counted as fully stopped, the same assumption as section 8), and the share of all fraud dollars that was caught.
+
+### Hand example: two days, two reviews a day
+
+Eight transactions (it is a test in `tests/test_capacity.py`):
+
+| row | Time | day | score | amount | fraud |
+|---|---|---|---|---|---|
+| 0 | 100 | 0 | 0.90 | 20 | yes |
+| 1 | 200 | 0 | 0.70 | 300 | yes |
+| 2 | 300 | 0 | 0.40 | 500 | no |
+| 3 | 400 | 0 | 0.10 | 900 | no |
+| 4 | 90,000 | 1 | 0.80 | 50 | yes |
+| 5 | 90,100 | 1 | 0.80 | 70 | yes |
+| 6 | 90,200 | 1 | 0.95 | 10 | no |
+| 7 | 90,300 | 1 | 0.05 | 400 | no |
+
+Total fraud: 4 frauds, 20 + 300 + 50 + 70 = 440 dollars. Budget N = 2 per day.
+
+Model rule:
+- day 0: the top two scores are 0.90 and 0.70, both frauds, 20 + 300 = 320 caught
+- day 1: the top score is 0.95 (legit). Rows 4 and 5 tie at 0.80; row 4 is earlier (90,000 < 90,100), so it takes the second slot: 50 caught. Row 5's 70 is missed only because of the tie rule.
+- total: 3 frauds, 370 dollars, 370 / 440 = 84 percent of fraud dollars
+
+Amount rule:
+- day 0: the two largest are 900 and 500, both legit, nothing caught
+- day 1: the two largest are 400 (legit) and 70 (fraud), 70 caught
+- total: 1 fraud, 70 dollars, 16 percent
+
+So on this toy the model catches 300 dollars more with the same four reviews. It is built so the frauds are not the biggest transactions; on real data the amount rule is a harder rival when large frauds are common.
+
+### What this does not capture
+
+- Picking the top N of a day needs every score of that day, so it is a review queue worked at the end of the day (or with hindsight inside the day). A team reviewing live has to decide on each alert as it arrives, which is closer to a fixed threshold.
+- On this data the test part (hours 40.3 to 48.0, section 11) lies entirely inside day 1, so on test a "daily" budget is spent over the last 7.7 hours only. Roadmap item 8 runs the comparison at 50, 100 and 200 a day on the real test part.
+- Every review counts the same. In practice a large case may take longer to check than a small one.

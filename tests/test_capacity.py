@@ -132,3 +132,11 @@ def test_extract_with_real_scores_respects_budget(extract):
         for r in capacity.compare(test, n).values():
             assert r.alerts_by_day == {d: min(n, c) for d, c in rows_per_day.items()}
             assert 0 <= r.caught_amount <= r.total_fraud_amount
+
+
+@pytest.mark.full_data
+def test_full_data_days_and_test_part_inside_day_1(full):
+    from fraud_triage.split import time_split
+    days, counts = np.unique(capacity.day_of(full["Time"]), return_counts=True)
+    assert days.tolist() == [0, 1] and counts.tolist() == [144786, 140021]  # two days, last Time is 172792
+    assert set(capacity.day_of(time_split(full).test["Time"])) == {1}  # whole test part is one partial day
