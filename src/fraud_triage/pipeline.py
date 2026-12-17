@@ -159,6 +159,10 @@ def main() -> None:
     df = data.load_full() if args.data == "full" else data.load_extract()
     results, fitted, scored = run(df)
     save(results, fitted, scored, tag=args.data)
+    from fraud_triage import artifact  # late import, artifact imports this module
+
+    folder = artifact.save(artifact.build(df, args.data, fitted=fitted), REPORTS / f"app_{args.data}")  # what the page loads instead of training
+    print(f"saved the page artifact to {folder}")
     for r in results["models"]:
         m = r["test_metrics"]
         print(f"{r['model']}: test average precision {m['average_precision']:.4f} (no skill {m['no_skill']:.4f})")
