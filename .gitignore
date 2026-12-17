@@ -10,3 +10,4 @@ reports/*
 .jobmax_issues.json
 .DS_Store
 .chrome_prof/
+!reports/shap_global_full.json
