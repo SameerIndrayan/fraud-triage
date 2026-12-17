@@ -107,3 +107,29 @@ def compare_table(df: pd.DataFrame, budgets=(50, 100, 200), score_col: str = "sc
                          "total_frauds": r.total_frauds, "caught_amount": r.caught_amount,
                          "share_amount_caught": r.share_amount_caught})
     return pd.DataFrame(rows)
+
+
+def budget_report(df: pd.DataFrame, scores: dict, budgets=(50, 100, 200)) -> dict:
+    """json ready comparison for one test part: the amount rule once per budget, then each model's ranking"""
+    time = df["Time"].to_numpy(dtype=float)
+    days, counts = np.unique(day_of(time), return_counts=True)
+    y = df["Class"].to_numpy().astype(bool)
+    amount = df["Amount"].to_numpy(dtype=float)
+    rows = []
+    for n in budgets:
+        amt = budget(df, n, "amount", "Amount").to_dict()  # no score needed, same for every model so stored once
+        rows.append({"per_day": int(n), "rule": "amount", **{k: amt[k] for k in _KEEP}})
+        for name, s in scores.items():
+            r = budget(df.assign(_score=np.asarray(s, dtype=float)), n, "model", "_score").to_dict()
+            rows.append({"per_day": int(n), "rule": name, **{k: r[k] for k in _KEEP}})
+    return {
+        "budgets": [int(n) for n in budgets],
+        "rows_by_day": {str(int(d)): int(c) for d, c in zip(days, counts)},  # shows how much of each day the part covers
+        "hours": [float(time.min() / 3600), float(time.max() / 3600)],
+        "total_frauds": int(y.sum()),
+        "total_fraud_amount": float(amount[y].sum()),
+        "results": rows,
+    }
+
+
+_KEEP = ("alerts", "caught_frauds", "caught_amount", "share_amount_caught")  # per row fields worth saving

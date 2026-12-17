@@ -123,6 +123,20 @@ def test_compare_table_rows_and_json():
     assert d["alerts_by_day"] == {"0": 2, "1": 2} and d["share_amount_caught"] == pytest.approx(370 / 440)
 
 
+def test_budget_report_on_toy_by_hand():
+    rep = capacity.budget_report(TOY, {"m": TOY["score"].to_numpy()}, budgets=(1, 2))
+    assert rep["budgets"] == [1, 2]
+    assert rep["rows_by_day"] == {"0": 4, "1": 4}
+    assert rep["hours"] == pytest.approx([100 / 3600, 90300 / 3600])
+    assert rep["total_frauds"] == 4 and rep["total_fraud_amount"] == 440
+    got = [(r["per_day"], r["rule"], r["alerts"], r["caught_frauds"], r["caught_amount"]) for r in rep["results"]]
+    # n = 1: amount takes 900 and 400 (legit), model takes 0.9 (fraud 20) and 0.95 (legit)
+    # n = 2: amount catches only the 70, model catches 20 + 300 + 50
+    assert got == [(1, "amount", 2, 0, 0), (1, "m", 2, 1, 20), (2, "amount", 4, 1, 70), (2, "m", 4, 3, 370)]
+    assert rep["results"][3]["share_amount_caught"] == pytest.approx(370 / 440)
+    assert "_score" not in TOY.columns  # the input frame is left alone
+
+
 def test_extract_with_real_scores_respects_budget(extract):
     from fraud_triage.pipeline import score_parts
     _, _, _, test = score_parts(extract)

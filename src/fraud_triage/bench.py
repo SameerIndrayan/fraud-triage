@@ -7,13 +7,14 @@ import json
 import platform
 import time
 
-from fraud_triage import cost, data, evaluate, models
+from fraud_triage import capacity, cost, data, evaluate, models
 from fraud_triage.pipeline import FEES, REPORTS, fee_report, threshold_study, window_study
 from fraud_triage.split import time_split
 
 README = data.REPO_ROOT / "README.md"
 START, END = "<!-- bench results start -->", "<!-- bench results end -->"  # readme block that readme_results owns
 LABELS = {"logistic": "logistic regression", "random_forest": "random forest", "xgboost": "XGBoost"}
+BUDGETS = (50, 100, 200)  # alerts per day for the capacity comparison
 
 
 def _timed(fn, *args):
@@ -29,10 +30,12 @@ def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boo
     y_val, a_val = sp.val["Class"].to_numpy(), sp.val["Amount"].to_numpy()
     y_test, a_test = sp.test["Class"].to_numpy(), sp.test["Amount"].to_numpy()
     results = []
+    test_scores = {}  # kept for the daily budget comparison after the loop
     for name in names:
         model, t_fit = _timed(models.fit, models.build(name, sp.train["Class"], seed=seed), sp.train)
         s_val = models.score(model, sp.val)
         s_test, t_score = _timed(models.score, model, sp.test)
+        test_scores[name] = s_test
         ci, t_boot = _timed(evaluate.intervals, y_test, s_test, n_boot, seed)  # stratified bootstrap of test rows
         t0 = time.perf_counter()
         study = [threshold_study(y_val, s_val, a_val, y_test, s_test, a_test, f, n_boot, seed) for f in FEES]
@@ -48,6 +51,7 @@ def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boo
             "score_rows_per_second": round(len(sp.test) / t_score),
         })
     _, t_curve = _timed(cost.cost_curve, y_test, s_test, a_test, 5.0)  # curve cost does not depend on the model
+    cap, t_cap = _timed(capacity.budget_report, sp.test, test_scores, BUDGETS)  # top n a day on the test part
     out = {
         "source": source,
         "rows": len(df),
@@ -55,7 +59,9 @@ def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boo
         "bootstrap_resamples": n_boot,
         "split": sp.summary().to_dict(orient="records"),
         "models": results,
-        "timing_seconds": {"load": round(t_load, 3), "cost_curve_test": round(t_curve, 4)},
+        "capacity": cap,
+        "timing_seconds": {"load": round(t_load, 3), "cost_curve_test": round(t_curve, 4),
+                           "capacity": round(t_cap, 4)},
         "machine": f"{platform.system()} {platform.machine()}, python {platform.python_version()}",
     }
     if n_windows:
@@ -138,6 +144,34 @@ def window_tables(b: dict, label=lambda m: m) -> list[str]:
     return lines
 
 
+def capacity_table(b: dict, label=lambda m: m) -> list[str]:
+    """share of test fraud dollars caught at each daily budget, amount rule first then each model"""
+    c = b.get("capacity")
+    if not c:
+        return []
+    lines = [
+        "| alerts per day | rule | alerts | frauds caught | fraud dollars caught | share of fraud dollars |",
+        "|---|---|---|---|---|---|",
+    ]
+    for r in c["results"]:
+        rule = "largest amounts" if r["rule"] == "amount" else f"{label(r['rule'])} score"
+        lines.append(
+            f"| {r['per_day']} | {rule} | {r['alerts']} | {r['caught_frauds']}/{c['total_frauds']} "
+            f"| {_money(r['caught_amount'])} | {100 * r['share_amount_caught']:.1f}% |"
+        )
+    return lines
+
+
+def _days(c: dict) -> str:
+    return ", ".join(f"day {d}: {n:,} rows" for d, n in c["rows_by_day"].items())
+
+
+def _span(c: dict) -> str:
+    if len(c["rows_by_day"]) == 1:
+        return f"lies inside one day ({_days(c)}), so each budget is spent once"  # the full data case
+    return f"covers {len(c['rows_by_day'])} days ({_days(c)}), so each budget is spent once per day"
+
+
 def to_markdown(b: dict) -> str:
     test = b["split"][2]
     train = b["split"][0]
@@ -179,6 +213,15 @@ def to_markdown(b: dict) -> str:
         "",
         *_study_table(b),
     ]
+    if b.get("capacity"):
+        c = b["capacity"]
+        lines += [
+            "",
+            f"daily alert budget on the test part (hours {c['hours'][0]:.1f} to {c['hours'][1]:.1f}, {_days(c)}): "
+            f"top n a day by score vs the n largest amounts, of {_money(c['total_fraud_amount'])} in fraud",
+            "",
+            *capacity_table(b),
+        ]
     if b.get("windows"):
         lines += [
             "",
@@ -245,6 +288,17 @@ def readme_results(b: dict, cost_model: str = "xgboost") -> str:
         "",
         *_study_table(b, lambda m: LABELS.get(m, m)),
     ]
+    if b.get("capacity"):
+        c = b["capacity"]
+        lines += [
+            "",
+            f"Fixed number of reviews per day: review the top N test transactions of each day by model score, or the "
+            f"N largest amounts (docs/HOW_IT_WORKS.md, section 12). The test part runs from hour {c['hours'][0]:.1f} "
+            f"to {c['hours'][1]:.1f} and {_span(c)}. "
+            f"Share of the {_money(c['total_fraud_amount'])} test fraud dollars caught:",
+            "",
+            *capacity_table(b, lambda m: LABELS.get(m, m)),
+        ]
     if b.get("windows"):
         n = len(b["windows"])
         lines += [
