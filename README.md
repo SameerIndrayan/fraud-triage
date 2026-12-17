@@ -2,7 +2,7 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score, a SHAP waterfall for a single flagged transaction, an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked, and a reviews-per-day slider in the page that shows what each staffing level catches. The plan for the rest is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score, a SHAP waterfall for a single flagged transaction, an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked, a reviews-per-day slider in the page that shows what each staffing level catches, and a saved model and score folder the page loads instead of training on every start. The plan for the rest is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
 
@@ -41,6 +41,8 @@ flowchart LR
     E --> P[plots.py<br/>PR curves, cost curve]
     F --> P
     P --> H[app/app.py<br/>Streamlit page,<br/>alert queue, daily budget]
+    D --> R[artifact.py<br/>reports/app_full: model, scored parts,<br/>data checksum]
+    R --> H
     K --> H
     S --> H
     P --> I[docs/img/pr_curves.png]
@@ -57,6 +59,7 @@ flowchart LR
 | `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser, `alert_queue` (flagged rows sorted by score) |
 | `src/fraud_triage/capacity.py` | fixed daily alert budget: top N per day by model score or by amount, frauds and fraud dollars caught, deterministic ties, `budget_report` for the benchmark |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json`; `saved_parts` scores the committed XGBoost fit `reports/xgboost_full.json` |
+| `src/fraud_triage/artifact.py` | saves what the page needs to `reports/app_<data>/` (XGBoost json, scored validation and test parquet, test scores of all three models, `meta.json` with a SHA-256 of the data); `load_or_build` loads it when the checksum and the rest of the key match and trains otherwise |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line, cost curve with the chosen and 0.5 cut-offs; used by the app and for `docs/img/pr_curves.png` |
 | `src/fraud_triage/explain.py` | SHAP values of the XGBoost model (`shap.TreeExplainer`), mean absolute SHAP ranking of all 29 features, summary figure `docs/img/shap_summary.png` and `reports/shap_global_full.json`; per case top features and waterfall figure `docs/img/shap_case.png` |
 | `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), fraud dollars caught at 50, 100 and 200 alerts a day, timings |
@@ -259,12 +262,12 @@ pip install -e . --no-deps
 
 python scripts/fetch_data.py                   # downloads about 70 MB from OpenML, checks the counts
 pytest -q                                      # tests use the committed extract, the full_data ones run when the file is present
-python -m fraud_triage.pipeline --data full    # writes reports/results_full.json and test scores for each model
+python -m fraud_triage.pipeline --data full    # writes reports/results_full.json, test scores for each model and reports/app_full/ for the page
 python -m fraud_triage.bench --data full --windows 3   # prints the tables above
 python -m fraud_triage.plots --data full       # saves docs/img/pr_curves.png
 python -m fraud_triage.explain --data full     # saves docs/img/shap_summary.png, docs/img/shap_case.png and reports/shap_global_full.json
 python scripts/save_model.py                   # refits the seed 0 XGBoost and saves reports/xgboost_full.json for the page
-streamlit run app/app.py                       # the page in the screenshot
+streamlit run app/app.py                       # the page in the screenshot, loads reports/app_full/ if its checksum matches
 ```
 
 On macOS XGBoost needs the OpenMP runtime (`brew install libomp`). On Linux it is already there.
@@ -278,7 +281,7 @@ The screenshot was taken with `python scripts/screenshot.py http://localhost:850
 - The cost model is simple: a flagged fraud is assumed to be fully stopped, a missed fraud costs its full amount, and every review costs the same fee. Chargeback fees, customer friction from false alarms and partial recovery are left out.
 - The currency of `Amount` is not stated by the dataset authors; it is shown as dollars only for readability.
 - The three models use fixed settings (no hyperparameter search), so the comparison is between reasonable defaults, not tuned models.
-- The Streamlit page draws the precision-recall curves of all three models, but its cost curve and headline costs are for XGBoost only. On the full data it loads the committed XGBoost fit but still trains logistic regression and the random forest each time it starts (fit times are in Results).
+- The Streamlit page draws the precision-recall curves of all three models, but its cost curve and headline costs are for XGBoost only. It loads `reports/app_full/` when its data checksum matches; without that folder (a fresh clone, CI) it still trains logistic regression and the random forest each time it starts (fit times are in Results). The folder is not checked against library versions: after an XGBoost or pandas upgrade, rerun the pipeline.
 - The threshold chosen on validation is not stable (see the stability table in Results). The smoothed choice helped in 3 of 9 cases on the main test period; the rolling windows report only the plain choice.
 - The test part covers hours 40.3 to 48.0, which is all inside day 1, so a budget of N per day is spent on 7.7 hours of transactions. A team that reviews N cases over a full 24 hours would see about three times as many transactions per review slot, so the shares above are likely higher than a real daily budget of the same size would give. The budget comparison has no intervals and is not repeated on the rolling windows.
 - The rolling windows share data: window k's test block is window k + 1's validation block, and the training parts overlap, so the three windows are not independent samples. Window 1 trains on only 56,959 rows (157 frauds). The windows have no bootstrap intervals.

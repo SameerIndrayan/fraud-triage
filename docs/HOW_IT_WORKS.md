@@ -398,3 +398,36 @@ At the default 100 a day the model rule catches 58 of 75 frauds, $5,093.21 of $7
 The 10 highest scores are all frauds but add up to only $144.37, because the model is most certain about tiny frauds (section 14). Counting frauds caught would make the model look better at small budgets than counting dollars does, which is why the page shows dollars.
 
 The usual caveat applies: the test part is the last 7.7 hours of day 1, so "per day" here means per 7.7 hours.
+
+## 17. Saving the page's models instead of training on every start
+
+Before this step the page trained logistic regression and the random forest (and XGBoost on the extract) every time Streamlit started. That made the first load slow and made screenshots depend on how long the training took. Now `python -m fraud_triage.pipeline --data full` also writes a folder `reports/app_full/` and the page reads it.
+
+### What is in the folder
+
+| file | what it holds |
+|---|---|
+| `xgboost.json` | the XGBoost trees (on the full data this is the committed fit from section 15) |
+| `val.parquet`, `test.parquet` | the validation and test parts with the XGBoost score column, the same frames the page used to build |
+| `test_scores.parquet` | test scores of all three models, for the precision-recall curves |
+| `meta.json` | the key: a format number, the data checksum, the data source, the seed, the model list and a checksum of `reports/xgboost_full.json` |
+
+Parquet stores float64 values as their exact bytes, so a loaded score is the same number bit for bit, not just close. The tests compare with `np.array_equal`, not with a tolerance.
+
+### The data checksum
+
+`artifact.data_checksum` runs SHA-256 over the row count, then for each of the 30 model and split columns (`Time`, `V1` to `V28`, `Amount`) plus `Class` its name, its dtype and its raw bytes, in row order. Change one amount by one cent, swap two rows or store the label as int64 instead of int8 and the digest is different. Row order matters because the time split takes the first 60 percent of rows for training.
+
+Hand example (`test_checksum_by_hand_on_two_rows`): two rows with `Time` 0 and 1, `Amount` 2.5 and 9.99, labels 0 and 1, everything else zero. The test feeds SHA-256 the text `rows=2`, then for `Time` the text `Time:<f8` (little-endian float64) and the 16 bytes of 0.0 and 1.0 written by `struct.pack`, the same for every other column, and finally `Class:|i1` with the two bytes 00 and 01. That digest has to equal what `data_checksum` returns.
+
+### When the page trains anyway
+
+The page computes the key it wants for the data it just read and compares it field by field with `meta.json`. It loads the folder only when all fields match. Otherwise it trains as before and the sidebar says why, for example `trained (data_sha256 differs)` or `trained (no saved artifact)`. A new committed XGBoost file also counts as a mismatch, since the saved scores came from the old trees.
+
+The page never writes the folder itself. Only the pipeline does, so a page started on a different copy of the data cannot replace a good artifact with scores nobody checked. `meta.json` is written last: if a save stops half way the folder has no `meta.json` and reads as missing, not as a match with half new files.
+
+### What it saves
+
+Measured on one machine (Apple M3 Ultra, 28 cores) with the full data. The folder is 33 MB, almost all of it the two scored frames. Reading the parquet file, hashing the data (0.02 s) and loading the folder (0.05 s) replace a 6.7 s training run. The first page render through Streamlit's test runner took 2.2 s with the folder and 8.8 s without. On a 4-core CI runner the forest alone took over 120 s, so the gap there is larger. The scores loaded from the folder are identical to a fresh build, and the XGBoost scores are identical to `pipeline.saved_parts`, so every number in the README stays the same.
+
+The folder is not committed (it is 33 MB and rebuilt by one command). On a fresh clone or on CI the page trains, as it did before.
