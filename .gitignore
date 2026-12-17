@@ -9,3 +9,4 @@ reports/*
 !reports/benchmark.json
 .jobmax_issues.json
 .DS_Store
+.chrome_prof/

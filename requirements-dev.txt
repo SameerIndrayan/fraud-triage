@@ -1,0 +1,2 @@
+# dev only: headless screenshots of the streamlit page (uses the installed chrome)
+playwright==1.66.0
