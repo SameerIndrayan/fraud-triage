@@ -75,7 +75,7 @@ def test_cost_table_values_match_benchmark(saved, block):
 
 def test_readme_shows_the_exact_command(block):
     text = bench.README.read_text()
-    assert "python -m fraud_triage.bench --data full --save --readme" in text
+    assert "python -m fraud_triage.bench --data full --windows 3 --save --readme" in text
 
 
 def _thr_cell(cell):
@@ -102,3 +102,25 @@ def test_threshold_study_table_values_match_benchmark(saved, block):
         assert int(alerts) == s["smoothed"]["val_alerts"]
         assert float(total) == pytest.approx(s["smoothed"]["test"]["total"], abs=5e-3)
         assert float(r[7]) == pytest.approx(s["test_cost_at_default_05"], abs=5e-3)
+
+
+def test_window_tables_match_benchmark(saved, block):
+    ws = saved["windows"]
+    assert len(ws) == 3 and ws[-1]["split"] == saved["split"]  # last window is the main 60 20 20 split
+    ap = _rows(block, "| window | train rows")
+    assert len(ap) == 3
+    for r, w in zip(ap, ws):
+        assert int(r[0]) == w["window"]
+        assert r[4] == f"{w['split'][2]['rows']:,} ({w['split'][2]['frauds']})"
+        assert float(r[5]) == pytest.approx(w["no_skill"], abs=5e-5)
+        assert [float(x) for x in r[6:]] == pytest.approx([m["average_precision"] for m in w["models"]], abs=5e-5)
+    costs = _rows(block, "| window | review fee")
+    want = [(w, i) for w in ws for i in range(3)]
+    assert len(costs) == len(want) == 9
+    for r, (w, i) in zip(costs, want):
+        cs = [m["costs"][i] for m in w["models"]]
+        assert int(r[0]) == w["window"] and float(r[1]) == cs[0]["fee"]
+        assert float(r[2]) == pytest.approx(cs[0]["test_flag_nothing"]["total"], abs=5e-3)
+        got = [float(x) for x in r[3:]]
+        exp = [v for c in cs for v in (c["test_at_val_threshold"]["total"], c["test_at_default_05"]["total"])]
+        assert got == pytest.approx(exp, abs=5e-3)

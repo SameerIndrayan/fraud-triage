@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from fraud_triage import cost, data, evaluate, models
-from fraud_triage.split import time_split
+from fraud_triage.split import rolling_windows, time_split
 
 REPORTS = data.REPO_ROOT / "reports"
 FEES = (2.0, 5.0, 20.0)
@@ -66,6 +66,30 @@ def threshold_study(y_val, s_val, amt_val, y_test, s_test, amt_test, fee: float,
         "smoothed": choosers["smoothed"],
         "test_cost_at_default_05": cost.cost_at(*test, 0.5, fee).total,
     }
+
+
+def window_study(df: pd.DataFrame, n_windows: int = 3, fees=FEES, seed: int = 0, names=tuple(models.BUILDERS)) -> list[dict]:
+    """average precision and costs per rolling window, every model refit on each window's train part"""
+    out = []
+    for k, sp in enumerate(rolling_windows(df, n_windows), start=1):
+        y_val, a_val = sp.val["Class"].to_numpy(), sp.val["Amount"].to_numpy()
+        y_test, a_test = sp.test["Class"].to_numpy(), sp.test["Amount"].to_numpy()
+        rows = []
+        for name in names:
+            _, val, test = score_split(sp, name, seed)  # fresh fit, nothing carried over from the previous window
+            s_val, s_test = val["score"].to_numpy(), test["score"].to_numpy()
+            rows.append({
+                "model": name,
+                "average_precision": evaluate.average_precision(y_test, s_test),
+                "costs": [fee_report(y_val, s_val, a_val, y_test, s_test, a_test, f) for f in fees],
+            })
+        out.append({
+            "window": k,
+            "split": sp.summary().to_dict(orient="records"),
+            "no_skill": evaluate.no_skill(y_test),
+            "models": rows,
+        })
+    return out
 
 
 def score_split(sp, name: str = "xgboost", seed: int = 0):

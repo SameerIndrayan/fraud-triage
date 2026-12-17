@@ -8,7 +8,7 @@ import platform
 import time
 
 from fraud_triage import cost, data, evaluate, models
-from fraud_triage.pipeline import FEES, REPORTS, fee_report, threshold_study
+from fraud_triage.pipeline import FEES, REPORTS, fee_report, threshold_study, window_study
 from fraud_triage.split import time_split
 
 README = data.REPO_ROOT / "README.md"
@@ -22,7 +22,8 @@ def _timed(fn, *args):
     return out, time.perf_counter() - t0
 
 
-def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boot: int = 1000) -> dict:
+def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boot: int = 1000,
+        n_windows: int = 0) -> dict:
     df, t_load = _timed(data.load_full if source == "full" else data.load_extract)
     sp = time_split(df)  # one split shared by every model
     y_val, a_val = sp.val["Class"].to_numpy(), sp.val["Amount"].to_numpy()
@@ -47,7 +48,7 @@ def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boo
             "score_rows_per_second": round(len(sp.test) / t_score),
         })
     _, t_curve = _timed(cost.cost_curve, y_test, s_test, a_test, 5.0)  # curve cost does not depend on the model
-    return {
+    out = {
         "source": source,
         "rows": len(df),
         "seed": seed,
@@ -57,6 +58,11 @@ def run(source: str = "full", seed: int = 0, names=tuple(models.BUILDERS), n_boo
         "timing_seconds": {"load": round(t_load, 3), "cost_curve_test": round(t_curve, 4)},
         "machine": f"{platform.system()} {platform.machine()}, python {platform.python_version()}",
     }
+    if n_windows:
+        windows, t_win = _timed(window_study, df, n_windows, FEES, seed, names)
+        out["windows"] = windows
+        out["timing_seconds"]["windows"] = round(t_win, 2)  # fit and score of every model on every window
+    return out
 
 
 def _thr(t):
@@ -86,6 +92,48 @@ def _study_table(b: dict, label=lambda m: m) -> list[str]:
                 f"| {_thr(one['threshold'])}, {one['test']['total']:.2f} "
                 f"| {_thr(sm['threshold'])} ({sm['val_alerts']}), {sm['test']['total']:.2f} "
                 f"| {s['test_cost_at_default_05']:.2f} |"
+            )
+    return lines
+
+
+def _rows_frauds(part: dict) -> str:
+    return f"{part['rows']:,} ({part['frauds']})"
+
+
+def _hours(part: dict) -> str:
+    return f"{part['time_from'] / 3600:.1f} to {part['time_to'] / 3600:.1f}"  # Time is seconds since the first row
+
+
+def window_tables(b: dict, label=lambda m: m) -> list[str]:
+    """per window average precision table and cost table, empty when the run had no windows"""
+    ws = b.get("windows")
+    if not ws:
+        return []
+    names = [r["model"] for r in ws[0]["models"]]
+    lines = [
+        "| window | train rows (frauds) | val rows (frauds) | test hours | test rows (frauds) | no-skill | "
+        + " | ".join(f"AP {label(n)}" for n in names) + " |",
+        "|---" * (6 + len(names)) + "|",
+    ]
+    for w in ws:
+        tr, va, te = w["split"]
+        lines.append(
+            f"| {w['window']} | {_rows_frauds(tr)} | {_rows_frauds(va)} | {_hours(te)} | {_rows_frauds(te)} "
+            f"| {w['no_skill']:.4f} | " + " | ".join(f"{r['average_precision']:.4f}" for r in w["models"]) + " |"
+        )
+    lines += [
+        "",
+        "| window | review fee | cost flagging nothing | "
+        + " | ".join(f"{label(n)} at val choice | {label(n)} at 0.5" for n in names) + " |",
+        "|---" * (3 + 2 * len(names)) + "|",
+    ]
+    for w in ws:
+        for i, fee in enumerate(c["fee"] for c in w["models"][0]["costs"]):  # one row per window and fee
+            cs = [r["costs"][i] for r in w["models"]]
+            lines.append(
+                f"| {w['window']} | {fee:.0f} | {cs[0]['test_flag_nothing']['total']:.2f} | "
+                + " | ".join(f"{c['test_at_val_threshold']['total']:.2f} | {c['test_at_default_05']['total']:.2f}"
+                             for c in cs) + " |"
             )
     return lines
 
@@ -131,6 +179,14 @@ def to_markdown(b: dict) -> str:
         "",
         *_study_table(b),
     ]
+    if b.get("windows"):
+        lines += [
+            "",
+            f"rolling windows: {len(b['windows'])} forward windows, each model refit on each window's train part, "
+            "threshold chosen on the window's val block and applied to its test block",
+            "",
+            *window_tables(b),
+        ]
     ts = b["timing_seconds"]
     lines += [
         "",
@@ -189,6 +245,16 @@ def readme_results(b: dict, cost_model: str = "xgboost") -> str:
         "",
         *_study_table(b, lambda m: LABELS.get(m, m)),
     ]
+    if b.get("windows"):
+        n = len(b["windows"])
+        lines += [
+            "",
+            f"Rolling windows: the timeline is cut into {n + 2} blocks of about equal row count. Window k trains every "
+            "model on blocks 1 to k, picks the threshold on block k + 1 and is tested on block k + 2, so each test "
+            f"block is later than everything used to build it. Window {n} is the split in the tables above.",
+            "",
+            *window_tables(b, lambda m: LABELS.get(m, m)),
+        ]
     names = [LABELS.get(r["model"], r["model"]) for r in b["models"]]
     fit = ", ".join(f"{n} {r['timing_seconds']['fit']:.2f} s" for n, r in zip(names, b["models"]))
     score = ", ".join(f"{r['timing_seconds']['score_test']} s" for r in b["models"])
@@ -199,7 +265,8 @@ def readme_results(b: dict, cost_model: str = "xgboost") -> str:
         f"Timings from the same run ({b['machine']}), fitting on the {train['rows']:,} training rows: {fit}. "
         f"Scoring the {test['rows']:,} test rows took {score}. "
         f"The {b['bootstrap_resamples']:,} bootstrap resamples took {boot}; "
-        f"the threshold study at three fees took {study}.",
+        f"the threshold study at three fees took {study}."
+        + (f" The rolling windows took {b['timing_seconds']['windows']:.1f} s for all models." if b.get("windows") else ""),
     ]
     return "\n".join(lines)
 
@@ -217,12 +284,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", choices=["full", "extract"], default="full")
     ap.add_argument("--n-boot", type=int, default=1000, help="bootstrap resamples for the 95%% intervals")
+    ap.add_argument("--windows", type=int, default=0, metavar="N",
+                    help="also refit and score every model on N rolling time windows")
     ap.add_argument("--save", action="store_true", help="write reports/benchmark.json")
     ap.add_argument("--readme", action="store_true", help="rewrite the readme results block from this run")
     args = ap.parse_args()
     if args.readme and args.data != "full":
         ap.error("--readme only makes sense with --data full")  # readme quotes the full data run
-    b = run(args.data, n_boot=args.n_boot)
+    b = run(args.data, n_boot=args.n_boot, n_windows=args.windows)
     if args.save:
         REPORTS.mkdir(exist_ok=True)
         (REPORTS / "benchmark.json").write_text(json.dumps(b, indent=2, default=float))

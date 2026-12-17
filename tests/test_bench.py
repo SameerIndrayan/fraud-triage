@@ -97,3 +97,52 @@ def test_replace_block_keeps_text_outside_markers():
     assert bench.readme_block(new) == "new table"
     with pytest.raises(ValueError):
         bench.replace_block("no markers here", "x")
+
+
+def test_windows_on_extract_last_window_matches_main_split():
+    b = bench.run("extract", n_boot=20, n_windows=3)
+    ws = b["windows"]
+    assert [w["window"] for w in ws] == [1, 2, 3]
+    assert "windows" in b["timing_seconds"]
+    for w in ws:
+        assert [r["model"] for r in w["models"]] == ["logistic", "random_forest", "xgboost"]
+        assert [c["fee"] for c in w["models"][0]["costs"]] == [2.0, 5.0, 20.0]
+    assert ws[0]["split"][2]["time_from"] > ws[0]["split"][1]["time_to"]  # test block after val block
+    drop = lambda d: {k: v for k, v in d.items() if k != "part"}  # noqa: E731
+    assert drop(ws[1]["split"][1]) == drop(ws[0]["split"][2])  # window 1 test block validates window 2
+    assert ws[-1]["split"] == b["split"]  # 3 windows end on the usual 60 20 20 split
+    for w_row, main in zip(ws[-1]["models"], b["models"]):
+        assert w_row["average_precision"] == main["test_metrics"]["average_precision"]  # same fit, same seed
+        assert w_row["costs"] == main["costs"]
+    md = bench.to_markdown(b)
+    ap = [t for t in md.split("\n\n") if "| AP logistic |" in t][0].splitlines()[2:]
+    assert [ln.split("|")[1].strip() for ln in ap] == ["1", "2", "3"]
+    cost_rows = [t for t in md.split("\n\n") if "logistic at val choice" in t][0].splitlines()[2:]
+    assert len(cost_rows) == 3 * 3  # three windows times three fees
+
+
+def test_no_window_tables_without_windows():
+    assert bench.window_tables({"models": []}) == []
+
+
+def _window(k, hours, ap, val_cost, cost_05):
+    part = lambda rows, frauds, t0, t1: {"rows": rows, "frauds": frauds, "time_from": t0, "time_to": t1}  # noqa: E731
+    fee = {"fee": 5.0, "test_flag_nothing": {"total": 999.5}, "test_at_val_threshold": {"total": val_cost},
+           "test_at_default_05": {"total": cost_05}}
+    return {"window": k, "no_skill": 0.00135,
+            "split": [part(1000 * k, 2 * k, 0, 1), part(500, 3, 1, 2), part(500, 4, *hours)],
+            "models": [{"model": "logistic", "average_precision": ap, "costs": [fee]}]}
+
+
+def test_window_tables_hand_checked():
+    # 9000 seconds is 2.5 hours and 12600 is 3.5, 0.81234 shows as 0.8123 and 130.456 as 130.46
+    b = {"windows": [_window(1, (9000, 12600), 0.81234, 120.0, 130.456), _window(2, (12600, 18000), 0.5, 7.0, 8.0)]}
+    lines = bench.window_tables(b, lambda m: "LR")
+    assert lines[0] == ("| window | train rows (frauds) | val rows (frauds) | test hours | test rows (frauds) "
+                        "| no-skill | AP LR |")
+    assert lines[1] == "|---|---|---|---|---|---|---|"
+    assert lines[2] == "| 1 | 1,000 (2) | 500 (3) | 2.5 to 3.5 | 500 (4) | 0.0014 | 0.8123 |"
+    assert lines[3] == "| 2 | 2,000 (4) | 500 (3) | 3.5 to 5.0 | 500 (4) | 0.0014 | 0.5000 |"
+    assert lines[5] == "| window | review fee | cost flagging nothing | LR at val choice | LR at 0.5 |"
+    assert lines[7] == "| 1 | 5 | 999.50 | 120.00 | 130.46 |"
+    assert lines[8] == "| 2 | 5 | 999.50 | 7.00 | 8.00 |"

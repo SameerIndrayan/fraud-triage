@@ -1,6 +1,6 @@
 # How it works
 
-This walks through the project the way you would explain it in a data science class. Numbers quoted here come from `python -m fraud_triage.bench --data full --save --readme`, one run that writes `reports/benchmark.json` and the README Results tables together. A test (`tests/test_readme_results.py`) rebuilds the README tables from the json and fails if a single number differs, so nobody can edit a result by hand without it being caught.
+This walks through the project the way you would explain it in a data science class. Numbers quoted here come from `python -m fraud_triage.bench --data full --windows 3 --save --readme`, one run that writes `reports/benchmark.json` and the README Results tables together. A test (`tests/test_readme_results.py`) rebuilds the README tables from the json and fails if a single number differs, so nobody can edit a result by hand without it being caught.
 
 ## 1. The data
 
@@ -151,6 +151,43 @@ From the same bench run as the README (1,000 resamples, seed 0):
 
 - **The choice jumps between a few dips.** For XGBoost at a fee of 2 the resample thresholds raise between 41 and 1,263 validation alerts (2.5 and 97.5 percentiles); the median resample picks the same 183-alert cut as the plain choice. At a fee of 20 the range is 30 to 47 alerts, but the test cost of those choices still runs from 4,874.54 to 6,701.50. A cost curve with several near-equal dips is exactly the case where 57 frauds cannot pick one reliably.
 - **The smoothed choice was cheaper on test in 3 of the 9 model and fee cases**: XGBoost at fee 5 (2,993.27 vs 3,383.09) and fee 20 (3,938.27 vs 4,874.54), and the random forest at fee 20 (3,821.01 vs 3,998.27). In all three it also beat the 0.5 cut-off, and for XGBoost at fee 20 it landed on the hindsight best (3,938.27). In the other 6 cases it cost more than the plain choice, by 5 to 135.
-- **It does not fix the random forest at fees 2 and 5.** Both choosers sit near a 0.026 cut-off (557 to 612 validation alerts), and on test that costs 3,293.89 to 4,844.89 against 2,768.27 to 2,963.27 at 0.5. Resampling the validation rows cannot see this, because the whole validation period favours the low cut-off. It is a change between periods, not noise inside one, and the rolling windows on the roadmap are the tool for that.
+- **It does not fix the random forest at fees 2 and 5.** Both choosers sit near a 0.026 cut-off (557 to 612 validation alerts), and on test that costs 3,293.89 to 4,844.89 against 2,768.27 to 2,963.27 at 0.5. Resampling the validation rows cannot see this, because the whole validation period favours the low cut-off. It is a change between periods, not noise inside one; section 11 checks this with rolling windows.
 
 Read with care: this is one test period with 75 frauds, so 3 large wins and 6 small losses do not prove the smoothed chooser is better. The pipeline, the cost table above it and the Streamlit page still use the plain single-sample choice; the bench reports the smoothed one next to it.
+
+## 11. Rolling time windows: more than one test period
+
+Everything above rests on one test period with 75 frauds. A single period can be lucky or unlucky for a model or a threshold, and the bootstrap in sections 7 and 10 only resamples rows inside that period, so it cannot see a change from one period to the next. Rolling windows repeat the full train, choose, test cycle on several later periods.
+
+### How the windows are cut
+
+`split.rolling_windows(df, n_windows)` sorts the rows by `Time` and cuts them into `n_windows + 2` blocks of about equal row count. Window k (counting from 1) trains on blocks 1 to k, picks the threshold on block k + 1 and is tested on block k + 2. The training part grows with each window (an expanding window), and each test block comes after every row used to fit the model or choose the threshold. Rows with the same timestamp stay in the same block, the later one, the same rule as `time_split`.
+
+Hand example (it is a test in `tests/test_split.py`): ten rows with times 0 to 9 and three windows give five blocks of two rows, so the cuts are at times 2, 4, 6 and 8.
+
+| window | train | validation | test |
+|---|---|---|---|
+| 1 | 0, 1 | 2, 3 | 4, 5 |
+| 2 | 0 to 3 | 4, 5 | 6, 7 |
+| 3 | 0 to 5 | 6, 7 | 8, 9 |
+
+Window 3 is exactly the 60 / 20 / 20 split of section 4. That holds on the real data too (a test checks it), so the main tables are window 3 and windows 1 and 2 are two earlier periods added in front. The tests also check that the test blocks never overlap, that each test block is the next window's validation block, and that the test blocks together cover every row from block 3 on.
+
+`python -m fraud_triage.bench --data full --windows 3` refits all three models on each window and reports average precision and the cost at the validation-chosen threshold and at 0.5 for fees 2, 5 and 20.
+
+### Results on the full data
+
+| window | train rows (frauds) | test hours | test frauds | logistic regression | random forest | XGBoost |
+|---|---|---|---|---|---|---|
+| 1 | 56,959 (157) | 20.4 to 33.4 | 119 | 0.678 | 0.809 | 0.788 |
+| 2 | 113,921 (241) | 33.4 to 40.3 | 57 | 0.700 | 0.771 | 0.761 |
+| 3 | 170,882 (360) | 40.3 to 48.0 | 75 | 0.745 | 0.806 | 0.788 |
+
+(average precision on each test block, from the README table)
+
+- **The model ranking holds.** Forest first, XGBoost second, logistic regression third, in every window. The forest's lead over XGBoost is 0.010 to 0.020, about the same size as in section 7, where the intervals overlapped. Three windows in the same order make the ranking more believable than one, but the gap stays small and the windows are not independent (they share training rows, and one window's test block is the next one's validation block).
+- **Picking a threshold from money always beats doing nothing.** In all 27 window, model and fee cases the validation-chosen threshold cut the cost of flagging nothing by 37 to 68 percent.
+- **It does not reliably beat 0.5.** It won 9 of 9 cases for logistic regression, because balanced weighting puts that model's 0.5 cut-off far too low in every window (at a fee of 20 in window 2, 0.5 cost 44,486.74 against 6,112.56). For the random forest it won 5 of 9 and for XGBoost 2 of 9. With 57 to 119 frauds per validation block, the cheapest point on the validation cost curve is not a good guide to the next block for the two tree models.
+- **The random forest problem from section 10 is one period.** In window 3 the forest's choice at fees 2 and 5 raised 472 test alerts and lost to 0.5 badly. In windows 1 and 2 the same rule raised 111 to 125 alerts and beat 0.5 five times out of six. The low cut-off comes from one validation block (hours 33.4 to 40.3), which is the change between periods that section 10 suspected.
+
+Window 2 has the lowest average precision for both tree models, and its test block has only 57 frauds, the fewest of the three. Whether that block is harder or just small cannot be told apart from three windows.

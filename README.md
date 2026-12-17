@@ -2,7 +2,7 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves and a study of how stable the cost-optimal threshold is. The plan for the rest (daily alert budget, SHAP charts per case) is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, and rolling time windows that repeat the test on three later periods. The plan for the rest (daily alert budget, SHAP charts per case) is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
 
@@ -17,6 +17,7 @@ A fraud team can only review so many alerts, and only about 0.17 percent of tran
 3. Judge the ranking with precision-recall measures (average precision, recall at 90 percent precision, precision at 80 percent recall), compared with the no-skill line, which equals the fraud rate. Average precision and recall at 90 percent precision get a 95 percent interval from 1,000 bootstrap resamples of the test rows, drawn separately for frauds and legit rows so every resample has all 75 frauds.
 4. Put a price on each threshold: cost = sum of the amounts of frauds that were not flagged + review fee x number of alerts. The cheapest threshold is found on validation only, then applied unchanged to test and compared with the 0.5 cut-off and with flagging nothing.
 5. Measure how stable that choice is: resample the validation rows 1,000 times, let each resample pick its own cheapest threshold and apply each one to test. Next to the plain choice, report a smoothed choice: the number of alerts with the lowest mean cost over the resamples.
+6. Repeat the whole thing on three forward time windows: cut the timeline into five blocks of equal rows, then train on blocks 1 to k, pick the threshold on block k + 1 and test on block k + 2, for k = 1, 2, 3. Each model is refit per window. This checks whether the model ranking and the cost savings hold on more than one test period.
 
 How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). Data source and licence: [docs/DATA.md](docs/DATA.md).
 
@@ -41,13 +42,13 @@ flowchart LR
 | module | job |
 |---|---|
 | `src/fraud_triage/data.py` | download the parquet file, check 284,807 rows and 492 frauds, load the extract |
-| `src/fraud_triage/split.py` | time ordered train / validation / test split, tied timestamps stay in one part |
+| `src/fraud_triage/split.py` | time ordered train / validation / test split, tied timestamps stay in one part; `rolling_windows` for several forward splits |
 | `src/fraud_triage/models.py` | class weighted logistic regression, random forest and XGBoost, and the registry the pipeline and bench loop over |
 | `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
 | `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line, cost curve with the chosen and 0.5 cut-offs; used by the app and for `docs/img/pr_curves.png` |
-| `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, timings |
+| `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), timings |
 | `app/app.py` | Streamlit page |
 
 ## Results
@@ -56,7 +57,7 @@ Produced by one run of this code on the full 284,807-row data:
 
 ```
 python scripts/fetch_data.py
-python -m fraud_triage.bench --data full --save --readme
+python -m fraud_triage.bench --data full --windows 3 --save --readme
 ```
 
 `--save` writes [reports/benchmark.json](reports/benchmark.json) and `--readme` rewrites the block below from the same run, so the tables and the json cannot drift apart. `tests/test_readme_results.py` checks every number in these tables against benchmark.json.
@@ -94,7 +95,27 @@ How stable is the threshold: each of 1,000 stratified resamples of the validatio
 | XGBoost | 5 | 0.1287 / 0.1287 / 0.9928 | 40 / 183 / 183 | 3383.09 / 3383.09 / 4221.41 | 0.1287, 3383.09 | 0.8190 (54), 2993.27 | 3096.05 |
 | XGBoost | 20 | 0.9676 / 0.9676 / 0.9990 | 30 / 47 / 47 | 4874.54 / 4874.54 / 6701.50 | 0.9676, 4874.54 | 0.9088 (51), 3938.27 | 4476.05 |
 
-Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.28 s, random forest 6.10 s, XGBoost 2.81 s. Scoring the 56,962 test rows took 0.0023 s, 0.044 s, 0.0111 s. The 1,000 bootstrap resamples took 10.4 s, 4.5 s, 10.4 s; the threshold study at three fees took 14.1 s, 13.3 s, 14.7 s.
+Rolling windows: the timeline is cut into 5 blocks of about equal row count. Window k trains every model on blocks 1 to k, picks the threshold on block k + 1 and is tested on block k + 2, so each test block is later than everything used to build it. Window 3 is the split in the tables above.
+
+| window | train rows (frauds) | val rows (frauds) | test hours | test rows (frauds) | no-skill | AP logistic regression | AP random forest | AP XGBoost |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 56,959 (157) | 56,962 (84) | 20.4 to 33.4 | 56,961 (119) | 0.0021 | 0.6783 | 0.8085 | 0.7882 |
+| 2 | 113,921 (241) | 56,961 (119) | 33.4 to 40.3 | 56,963 (57) | 0.0010 | 0.7003 | 0.7709 | 0.7606 |
+| 3 | 170,882 (360) | 56,963 (57) | 40.3 to 48.0 | 56,962 (75) | 0.0013 | 0.7451 | 0.8062 | 0.7882 |
+
+| window | review fee | cost flagging nothing | logistic regression at val choice | logistic regression at 0.5 | random forest at val choice | random forest at 0.5 | XGBoost at val choice | XGBoost at 0.5 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 2 | 11280.75 | 4142.76 | 4586.76 | 3663.54 | 3884.76 | 3721.54 | 3702.54 |
+| 1 | 5 | 11280.75 | 4178.13 | 7055.76 | 4038.54 | 4193.76 | 4186.54 | 4137.54 |
+| 1 | 20 | 11280.75 | 5840.13 | 19400.76 | 5715.54 | 5738.76 | 6511.54 | 6312.54 |
+| 2 | 2 | 12231.09 | 4910.68 | 6470.74 | 4696.09 | 4890.45 | 5279.64 | 4646.09 |
+| 2 | 5 | 12231.09 | 5542.56 | 12806.74 | 5029.09 | 5025.45 | 6527.64 | 4904.09 |
+| 2 | 20 | 12231.09 | 6112.56 | 44486.74 | 5660.45 | 5700.45 | 5759.68 | 6194.09 |
+| 3 | 2 | 7729.26 | 2949.28 | 5377.30 | 3293.89 | 2768.27 | 2774.09 | 2820.05 |
+| 3 | 5 | 7729.26 | 3601.68 | 9931.30 | 4709.89 | 2963.27 | 3383.09 | 3096.05 |
+| 3 | 20 | 7729.26 | 4345.97 | 32701.30 | 3998.27 | 3938.27 | 4874.54 | 4476.05 |
+
+Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.29 s, random forest 5.93 s, XGBoost 2.67 s. Scoring the 56,962 test rows took 0.0027 s, 0.0451 s, 0.011 s. The 1,000 bootstrap resamples took 10.6 s, 4.8 s, 9.8 s; the threshold study at three fees took 13.9 s, 13.1 s, 13.7 s. The rolling windows took 15.9 s for all models.
 <!-- bench results end -->
 
 The accuracy and cost numbers are the same on every run (fixed seed 0); timings vary from run to run.
@@ -113,7 +134,11 @@ What these numbers say, plainly:
 - The stability table shows it directly. For XGBoost at a fee of 2 the 1,000 resamples pick thresholds raising anywhere from 41 to 1,263 validation alerts (2.5 to 97.5 percentiles). At a fee of 20 the range is narrower (30 to 47 alerts) but the test cost of those choices still runs from 4,874.54 to 6,701.50.
 - The smoothed choice was cheaper on test than the plain choice in 3 of the 9 model and fee cases, and in those 3 it also beat 0.5: XGBoost at fee 5 (2,993.27 vs 3,383.09 plain, 3,096.05 at 0.5), XGBoost at fee 20 (3,938.27, the hindsight best, vs 4,874.54 plain) and the random forest at fee 20 (3,821.01 vs 3,998.27). In the other 6 it cost 5 to 135 more than the plain choice. It does not rescue the random forest at fees 2 and 5: both choosers stay near a 0.026 cut-off because the whole validation period favours it, which is a shift between periods that resampling one period cannot see. One test period with 75 frauds cannot settle which chooser is better, so the pipeline and the app keep the plain choice. Why the smoothing fixes the alert count rather than the score: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#10-how-stable-is-the-cheapest-threshold).
 
-The full output is saved in [reports/benchmark.json](reports/benchmark.json). CI runs the same benchmark on every push and pull request (it prints the tables but does not rewrite the README).
+- The rolling windows back up the model ranking but not the threshold rule. The random forest had the highest average precision in all three windows (0.809, 0.771, 0.806), XGBoost was second each time (0.788, 0.761, 0.788) and logistic regression third (0.678, 0.700, 0.745). The forest's lead over XGBoost was small every time (0.010 to 0.020), so it is a consistent but narrow edge, not a proven one.
+- Every model with its validation threshold cut the cost of flagging nothing in all 27 window, model and fee cases, by 37 to 68 percent. Against the 0.5 cut-off the picture is mixed: the validation choice won 9 of 9 for logistic regression (its 0.5 cut-off is badly placed in every window), 5 of 9 for the random forest and only 2 of 9 for XGBoost. In window 2 the XGBoost choice raised 416 test alerts at fees 2 and 5 and cost 634 and 1,624 more than 0.5.
+- The random forest's bad result at fees 2 and 5 in the main split (window 3) did not show up in windows 1 and 2. There its validation choice at fees 2 and 5 raised 111 to 125 test alerts (472 in window 3), and over all three fees it beat 0.5 five times out of six (it lost the sixth by 3.64). So that loss comes from one validation block (hours 33.4 to 40.3) pulling the threshold down, a change between periods rather than a property of the forest.
+
+The full output is saved in [reports/benchmark.json](reports/benchmark.json). CI runs the same benchmark with the three windows on every push and pull request (it prints the tables but does not rewrite the README).
 
 ## How to run
 
@@ -127,7 +152,7 @@ pip install -e . --no-deps
 python scripts/fetch_data.py                   # downloads about 70 MB from OpenML, checks the counts
 pytest -q                                      # tests use the committed extract, the full_data ones run when the file is present
 python -m fraud_triage.pipeline --data full    # writes reports/results_full.json and test scores for each model
-python -m fraud_triage.bench --data full       # prints the tables above
+python -m fraud_triage.bench --data full --windows 3   # prints the tables above
 python -m fraud_triage.plots --data full       # saves docs/img/pr_curves.png
 streamlit run app/app.py                       # the page in the screenshot
 ```
@@ -144,4 +169,5 @@ The screenshot was taken with `python scripts/screenshot.py http://localhost:850
 - The currency of `Amount` is not stated by the dataset authors; it is shown as dollars only for readability.
 - The three models use fixed settings (no hyperparameter search), so the comparison is between reasonable defaults, not tuned models.
 - The Streamlit page draws the precision-recall curves of all three models, but its cost curve and headline costs are for XGBoost only. It trains the three models each time it starts (fit times are in Results) instead of loading saved ones.
-- The threshold chosen on validation is not stable (see the stability table in Results). The smoothed choice helped in 3 of 9 cases on this one test period; it was not tested on other periods yet.
+- The threshold chosen on validation is not stable (see the stability table in Results). The smoothed choice helped in 3 of 9 cases on the main test period; the rolling windows report only the plain choice.
+- The rolling windows share data: window k's test block is window k + 1's validation block, and the training parts overlap, so the three windows are not independent samples. Window 1 trains on only 56,959 rows (157 frauds). The windows have no bootstrap intervals.
