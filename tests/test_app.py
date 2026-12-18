@@ -215,3 +215,21 @@ def test_page_retrains_when_the_saved_checksum_does_not_match(monkeypatch, tmp_p
     at = _page_on_extract(monkeypatch, tmp_path)
     assert at.sidebar.caption[0].value.startswith("models: trained (data_sha256 differs)")
     assert "python -m fraud_triage.pipeline --data extract" in at.sidebar.caption[0].value
+
+
+@pytest.mark.full_data
+def test_gif_numbers_in_readme(full):
+    from fraud_triage import cost, explain, pipeline
+
+    _, model, val, test = pipeline.saved_parts(full)  # the fit the page loads, so the numbers the gif shows
+    t = cost.best_threshold(val["Class"], val["score"], val["Amount"], 10.0).threshold  # the gif ends at a $10 fee
+    assert round(t, 4) == 0.9676
+    on_test = cost.cost_at(test["Class"], test["score"], test["Amount"], t, 10.0)
+    assert (on_test.alerts, round(on_test.total)) == (62, 4255)
+    q = cost.alert_queue(test, t)
+    picked = q.iloc[9]  # the 10th row the gif clicks
+    assert (int(picked["row"]), round(float(picked["amount"]), 2), bool(picked["fraud"])) == (35479, 127.14, True)
+    case = explain.case_explanation(model, test.iloc[int(picked["row"])])
+    assert round(case.probability, 4) == 0.9998
+    assert case.top.index[:3].tolist() == ["V14", "V10", "V12"]
+    assert case.top.iloc[:3].round(2).tolist() == [3.41, 1.51, 1.01]

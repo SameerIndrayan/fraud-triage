@@ -2,9 +2,13 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score, a SHAP waterfall for a single flagged transaction, an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked, a reviews-per-day slider in the page that shows what each staffing level catches, a saved model and score folder the page loads instead of training on every start, a cost chart drawn against the number of alerts with the useful region in view, and a precision and recall write-up that quotes only the saved benchmark. The plan for the rest is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score, a SHAP waterfall for a single flagged transaction, an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked, a reviews-per-day slider in the page that shows what each staffing level catches, a saved model and score folder the page loads instead of training on every start, a cost chart drawn against the number of alerts with the useful region in view, a precision and recall write-up that quotes only the saved benchmark, and a new screenshot and GIF of the finished page. The plan for the rest is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
+![the streamlit page on the full data: the review fee slider moves from $5 to $10, then the 10th alert in the queue is picked and its SHAP waterfall is shown](docs/img/app_demo.gif)
+
+The GIF above is the running page on the full data (XGBoost, seed 0, the saved fit in `reports/xgboost_full.json`). The review fee moves from $5 to $7.50 to $10; at $10 the threshold picked on validation is 0.9676, which raises 62 test alerts for a test cost of $4,255. Then the 10th alert is picked (test row 35479, amount 127.14, a fraud scored 0.9998), and its waterfall shows V14 +3.41, V10 +1.51 and V12 +1.01 as the largest pushes towards fraud. `tests/test_app.py::test_gif_numbers_in_readme` recomputes these numbers. The whole page at the default $5 fee, from the headline costs down to the waterfall of the top alert:
+
+![full streamlit page at a $5 fee: headline costs, daily alert budget at 100 reviews a day, the XGBoost test cost curve, the precision-recall curves of all three models, the alert queue with 203 alerts and the SHAP waterfall of the top alert](docs/img/app_full.png)
 
 ## Problem
 
@@ -273,12 +277,12 @@ python -m fraud_triage.bench --data full --windows 3   # prints the tables above
 python -m fraud_triage.plots --data full       # saves docs/img/pr_curves.png and docs/img/cost_curve.png (fee 5)
 python -m fraud_triage.explain --data full     # saves docs/img/shap_summary.png, docs/img/shap_case.png and reports/shap_global_full.json
 python scripts/save_model.py                   # refits the seed 0 XGBoost and saves reports/xgboost_full.json for the page
-streamlit run app/app.py                       # the page in the screenshot, loads reports/app_full/ if its checksum matches
+streamlit run app/app.py                       # the page in the GIF and screenshot, loads reports/app_full/ if its checksum matches
 ```
 
 On macOS XGBoost needs the OpenMP runtime (`brew install libomp`). On Linux it is already there.
 
-The screenshot was taken with `python scripts/screenshot.py http://localhost:8501 docs/img/app_cost_curve.png` while the app was running (needs `pip install -r requirements-dev.txt` and a local Chrome).
+The full page screenshot and the GIF were taken with `python scripts/screenshot.py http://localhost:8501 docs/img/app_full.png docs/img/app_demo.gif` while the app was running (needs `pip install -r requirements-dev.txt` and a local Chrome). The script drives headless Chrome with Playwright: it grows the window to the page height for the PNG, then presses the arrow key on the fee slider, clicks the selection box of the 10th queue row and scrolls to the waterfall, saving a frame after each rerun finishes. The frames are shrunk to 900 px wide and share one 256 colour palette.
 
 ## Limitations
 
