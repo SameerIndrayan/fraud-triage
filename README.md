@@ -30,44 +30,144 @@ How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md
 
 ## Architecture
 
+Each arrow `a --> b` means module `b` imports module `a` at the top of the file, so it reads in the direction the data flows. A dotted arrow is an import made inside a function: `pipeline.py` imports `artifact.py` only in `main` to save the page's folder, and `plots.py` imports `pipeline.py` only in `xgboost_cost_figure` to score the parts for the saved cost chart. Grey boxes are files on disk. `tests/test_architecture.py` reads the imports of every module with `ast` and fails if an arrow is missing or extra, or if a module under `src/fraud_triage` is not in this diagram and the table below.
+
 ```mermaid
-flowchart LR
-    A[OpenML 1597 parquet] -->|scripts/fetch_data.py| B[data.py<br/>download, count checks]
-    B --> X[data/extract<br/>committed test extract]
-    B --> C[split.py<br/>time ordered 60/20/20]
-    C --> D[models.py<br/>logistic, random forest, XGBoost]
-    D --> E[evaluate.py<br/>average precision, recall at precision,<br/>bootstrap intervals]
-    D --> F[cost.py<br/>cost curve, cheapest threshold on validation,<br/>bootstrap spread and smoothed choice]
-    E --> G[pipeline.py / bench.py<br/>test report, timings]
-    F --> G
-    D --> K[capacity.py<br/>top N per day by score<br/>vs largest amounts]
-    K --> G
-    E --> P[plots.py<br/>PR curves, cost vs alerts]
-    F --> P
-    P --> H[app/app.py<br/>Streamlit page,<br/>alert queue, daily budget]
-    D --> R[artifact.py<br/>reports/app_full: model, scored parts,<br/>data checksum]
-    R --> H
-    K --> H
-    S --> H
-    P --> I[docs/img/pr_curves.png<br/>docs/img/cost_curve.png]
-    D --> S[explain.py<br/>SHAP values, global ranking,<br/>per case waterfall]
-    S --> J[docs/img/shap_summary.png<br/>docs/img/shap_case.png]
+flowchart TB
+    subgraph files[files on disk]
+        raw[(data/raw/creditcard.parquet<br/>OpenML 1597, 284,807 rows)]
+        extract[(data/extract<br/>committed test extract)]
+        fit[(reports/xgboost_full.json<br/>committed seed 0 XGBoost fit)]
+        appdir[(reports/app_full/<br/>meta.json with data SHA-256,<br/>xgboost.json, val and test parquet,<br/>test scores of all three models)]
+        bjson[(reports/benchmark.json<br/>README Results tables)]
+        img[(docs/img/*.png)]
+    end
+    subgraph pkg[src/fraud_triage]
+        init[__init__.py<br/>package version]
+        data[data.py<br/>download, count checks, extract]
+        split[split.py<br/>time ordered 60/20/20,<br/>rolling windows]
+        models[models.py<br/>logistic, random forest, XGBoost]
+        evaluate[evaluate.py<br/>average precision, recall at precision,<br/>bootstrap intervals]
+        cost[cost.py<br/>cost curve, cheapest threshold,<br/>bootstrap spread, alert queue]
+        capacity[capacity.py<br/>top N per day by score<br/>vs largest amounts]
+        pipeline[pipeline.py<br/>all models end to end,<br/>committed fit loader]
+        artifact[artifact.py<br/>save and load the page's parts,<br/>checksum key]
+        plots[plots.py<br/>PR curves, cost vs alerts]
+        explain[explain.py<br/>SHAP ranking, per case waterfall]
+        bench[bench.py<br/>benchmark, README tables]
+    end
+    app[app/app.py<br/>Streamlit page]
+
+    data --> pipeline
+    data --> artifact
+    data --> plots
+    data --> explain
+    data --> bench
+    data --> app
+    split --> pipeline
+    split --> artifact
+    split --> plots
+    split --> bench
+    models --> pipeline
+    models --> artifact
+    models --> plots
+    models --> explain
+    models --> bench
+    evaluate --> pipeline
+    evaluate --> plots
+    evaluate --> bench
+    evaluate --> app
+    cost --> pipeline
+    cost --> plots
+    cost --> bench
+    cost --> app
+    capacity --> bench
+    capacity --> app
+    pipeline --> artifact
+    pipeline --> explain
+    pipeline --> bench
+    pipeline --> app
+    artifact --> app
+    plots --> explain
+    plots --> app
+    explain --> app
+    artifact -.-> pipeline
+    pipeline -.-> plots
+
+    raw ==> data
+    extract ==> data
+    fit ==> pipeline
+    artifact ==> appdir
+    appdir ==> artifact
+    bench ==> bjson
+    plots ==> img
+    explain ==> img
+    classDef file fill:#eeeeee,stroke:#888888
+    class raw,extract,fit,appdir,bjson,img file
 ```
 
 | module | job |
 |---|---|
+| `src/fraud_triage/__init__.py` | package docstring and `__version__` |
 | `src/fraud_triage/data.py` | download the parquet file, check 284,807 rows and 492 frauds, load the extract |
 | `src/fraud_triage/split.py` | time ordered train / validation / test split, tied timestamps stay in one part; `rolling_windows` for several forward splits |
 | `src/fraud_triage/models.py` | class weighted logistic regression, random forest and XGBoost, and the registry the pipeline and bench loop over |
 | `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
 | `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser, `alert_queue` (flagged rows sorted by score); each cost breakdown also gives the precision and recall of its alerts |
 | `src/fraud_triage/capacity.py` | fixed daily alert budget: top N per day by model score or by amount, frauds and fraud dollars caught, deterministic ties, `budget_report` for the benchmark |
-| `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json`; `saved_parts` scores the committed XGBoost fit `reports/xgboost_full.json` |
+| `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` and then the page's folder through `artifact.py`; `saved_parts` scores the committed XGBoost fit `reports/xgboost_full.json` |
 | `src/fraud_triage/artifact.py` | saves what the page needs to `reports/app_<data>/` (XGBoost json, scored validation and test parquet, test scores of all three models, `meta.json` with a SHA-256 of the data); `load_or_build` loads it when the checksum and the rest of the key match and trains otherwise |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line; cost against alerts (log x, cut-off on the top axis, y clipped to the useful region) with the 0.5 cut-off, the validation choice and the hindsight best marked (`cost_marks`); used by the app and for `docs/img/pr_curves.png` and `docs/img/cost_curve.png` |
 | `src/fraud_triage/explain.py` | SHAP values of the XGBoost model (`shap.TreeExplainer`), mean absolute SHAP ranking of all 29 features, summary figure `docs/img/shap_summary.png` and `reports/shap_global_full.json`; per case top features and waterfall figure `docs/img/shap_case.png` |
 | `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), fraud dollars caught at 50, 100 and 200 alerts a day, timings |
 | `app/app.py` | Streamlit page: fee slider, headline costs, daily alert budget slider with fraud dollars caught per rule, cost curve, PR curves, alert queue with the SHAP waterfall of the picked alert |
+
+### What happens when the page loads
+
+`streamlit run app/app.py` runs the script top to bottom. The first block (data, checksum, load or train) sits in a function under `st.cache_resource`, so it runs once per reports folder; moving a slider or picking an alert reruns only the steps after it. The same test checks that every `module.function` named here exists in the code.
+
+```mermaid
+sequenceDiagram
+    actor U as analyst
+    participant A as app/app.py
+    participant D as data.py
+    participant R as artifact.py
+    participant F as reports/app_full/
+    participant M as models.py
+    participant C as cost.py
+    participant K as capacity.py
+    participant P as plots.py
+    participant E as explain.py
+
+    U->>A: open the page
+    A->>D: data.RAW_PATH exists?
+    alt full data on disk
+        A->>D: data.load_full(fetch=False)
+    else fresh clone
+        A->>D: data.load_extract()
+    end
+    D-->>A: transactions frame
+    A->>R: artifact.load_or_build(df, source, folder)
+    R->>R: artifact.expected_key: artifact.data_checksum (SHA-256 of features and labels),<br/>seed, model names, artifact.file_checksum of reports/xgboost_full.json
+    R->>F: read meta.json
+    alt meta.json there and artifact.stale_reason finds no difference
+        R->>F: artifact.load: xgboost.json, val and test parquet, test scores
+        R-->>A: parts, "loaded app_full"
+    else missing or stale
+        R->>M: artifact.build: time split, models.load_xgboost (committed fit)<br/>or models.fit, then models.score
+        R-->>A: parts, "trained (why)"
+    end
+    A->>U: sidebar status, fee and reviews per day sliders
+    A->>C: cost.best_threshold on validation, cost.cost_at on test (chosen, 0.5, flag nothing)
+    A->>K: capacity.compare(test, per_day)
+    A->>C: cost.cost_curve on test
+    A->>P: plots.cost_curve_figure, plots.cost_marks, plots.pr_curve_figure
+    A->>C: cost.alert_queue(test, threshold)
+    A->>E: explain.case_explanation(xgb, picked row), explain.waterfall_figure
+    A->>U: metrics, charts, alert queue, waterfall of the picked alert
+```
+
+The saved folder is what makes the first branch the usual one: on the full data the first render took 2.2 s with it and 8.8 s without (docs/ROADMAP.md item 13).
 
 ## Results
 
