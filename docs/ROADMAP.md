@@ -1,6 +1,6 @@
 # Roadmap
 
-The foundation (this release, 0.1.0) has the data fetch with count checks, a committed test extract, the time split, a class weighted XGBoost model, precision-recall measures, the cost curve and threshold chooser, a thin pipeline, the benchmark, a first Streamlit page and CI.
+The foundation (release 0.1.0) had the data fetch with count checks, a committed test extract, the time split, a class weighted XGBoost model, precision-recall measures, the cost curve and threshold chooser, a thin pipeline, the benchmark, a first Streamlit page and CI.
 
 The rest of docs/DESIGN.md is built one pull request per item, in this order:
 
@@ -62,3 +62,4 @@ Item 19 result: `CHANGELOG.md` now has a dated `0.1.0` heading (2026-12-17) for 
 
 Item 20 result: the README ends with What I learned (overlapping intervals of 0.722 to 0.884 and 0.699 to 0.869, the validation threshold beating 0.5 for XGBoost only at a fee of 2, logistic regression's 0.5 cut-off costing 32,701.30 at a fee of 20, the amount rule catching nothing at 100 a day, SHAP naming only PCA components) and Next steps (calibration, chargeback costs, drift checks). `tests/test_readme_reflection.py` checks that every number in both sections is in `reports/benchmark.json` and that the required headings are present in order. Details in docs/HOW_IT_WORKS.md section 21.
 
+Item 21 result: version 1.0.0 in `pyproject.toml` and `fraud_triage.__version__`, with a dated `## [1.0.0] - 2026-12-18` heading in `CHANGELOG.md` that summarises the release and holds every pull request bullet that was under Unreleased. `python -m fraud_triage.bench --data full --windows 3 --save --readme` was rerun for the release (89 s wall time on the same machine): every average precision, interval, cost, budget and window number matched the previous `reports/benchmark.json`, only the timings changed (XGBoost fit 0.64 s this time against 2.71 s before). `plots` and `explain` rewrote their four figures byte for byte the same, and the recaptured GIF differed from the old one only in a 10 by 61 pixel patch of its first frame. `tests/test_version.py` checks that the two version strings agree. Details in docs/HOW_IT_WORKS.md section 22.

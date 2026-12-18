@@ -493,3 +493,17 @@ Class weighting tells the model that a fraud counts several hundred times more t
 ### How the test keeps the numbers honest
 
 `tests/test_readme_reflection.py` cuts each section out of the README (from its `## ` heading to the next one), drops link targets so an anchor like `#14-...` is not read as a quoted number, and runs the same checker as the precision and recall note: every number must be a value in `reports/benchmark.json` rounded to the shown places, or that value times 100 when it is followed by "percent". The test also checks that the required headings (Problem, Approach, Architecture, Results, How to run, Limitations, What I learned, Next steps) are all there in that order, and re-checks the claims behind the lessons straight from the json (the XGBoost choice wins at a fee of 2 and loses at 5, the two intervals overlap, the amount rule catches no fraud at 50, 100 or 200 a day).
+
+
+## 22. The 1.0.0 release
+
+The version number follows Semantic Versioning: `major.minor.patch`. A bug fix that changes no output format bumps the patch (1.0.0 to 1.0.1), a new feature that keeps old commands and files working bumps the minor (1.0.0 to 1.1.0), and a change that breaks something a user relies on, for example renaming a key in `reports/benchmark.json` that a script reads, bumps the major (1.0.0 to 2.0.0). Before 1.0.0 anything may change; 1.0.0 says the design in docs/DESIGN.md is built and the commands in the README are the stable way to use it.
+
+What the release did:
+
+1. Rerun the full benchmark with three windows, `--save` and `--readme`, so `reports/benchmark.json` and the README Results block come from one fresh run. Every model is fit with seed 0 and the bootstrap draws use seed 0 too, so on the same machine the accuracy and cost numbers must come out the same. They did: the json diff touched only the timing fields. A changed metric here would have meant a library upgrade or a bug, and would have had to be explained before releasing.
+2. Rerun `python -m fraud_triage.plots --data full` and `python -m fraud_triage.explain --data full`. The PNGs came out identical, which is a second check that the fit did not change. The page GIF was recaptured with `scripts/screenshot.py`; only its first frame differs, in a small patch, because it is a capture of a live browser.
+3. Set the version to 1.0.0 in `pyproject.toml` (what pip sees) and in `src/fraud_triage/__init__.py` (what `fraud_triage.__version__` gives). They are two copies of one fact, so `tests/test_version.py` fails when they disagree.
+4. In `CHANGELOG.md`, add `## [1.0.0] - 2026-12-18` under an empty `Unreleased`, with a short summary of what the release does and the pull request bullets moved under it. The link at the bottom compares the foundation commit with the `v1.0.0` tag, which is made when the release is merged to `main`.
+
+`tests/test_version.py` also checks that the release section has a summary line and at least 10 bullets, using a small parser that is first run on a hand-written changelog: for `## [1.0.0] ... - a` followed by `## [0.1.0] ... - b` and a link line, it must return only `- a` for 1.0.0 and only `- b` for 0.1.0.
