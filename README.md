@@ -1,5 +1,7 @@
 # fraud-triage
 
+[![ci](https://github.com/SameerIndrayan/fraud-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/SameerIndrayan/fraud-triage/actions/workflows/ci.yml)
+
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
 This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score, a SHAP waterfall for a single flagged transaction, an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked, a reviews-per-day slider in the page that shows what each staffing level catches, a saved model and score folder the page loads instead of training on every start, a cost chart drawn against the number of alerts with the useful region in view, a precision and recall write-up that quotes only the saved benchmark, and a new screenshot and GIF of the finished page. The plan for the rest is in [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -277,7 +279,7 @@ What these numbers say, plainly:
 - At 50 reviews logistic regression caught the most dollars (4,383.29 vs 3,499.91 for the random forest), even though it has the lowest average precision. The models catch almost the same number of frauds (47 to 49); the dollar gap comes from where each one ranks a few large frauds, so with 75 frauds this ordering says little.
 - Going from 100 to 200 reviews adds only 4 or 5 frauds and 41 to 268 dollars for each model, ending at 69.3 to 69.5 percent. Of the roughly 2,360 still missed at 200, 1,731.29 is two frauds (1,096.99 and 634.30) that every model ranks 476th or lower, so more reviews of the same ranking barely reach them (docs/HOW_IT_WORKS.md, section 12).
 
-The full output is saved in [reports/benchmark.json](reports/benchmark.json). CI runs the same benchmark with the three windows on every push and pull request (it prints the tables but does not rewrite the README).
+The full output is saved in [reports/benchmark.json](reports/benchmark.json). CI runs the same benchmark with the three windows on every push and pull request and appends its tables to the run's job summary page (`--summary`, which writes to `$GITHUB_STEP_SUMMARY`); it does not rewrite the README. The badge at the top links to those runs. The CI numbers are not the ones above: the runner is Linux, where XGBoost's seeded sampling gives a different fit (see [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md#15-the-alert-queue-in-the-app)), and the timings come from a 4-core runner.
 
 ### Reading the cost curve
 
@@ -374,6 +376,7 @@ python scripts/fetch_data.py                   # downloads about 70 MB from Open
 pytest -q                                      # tests use the committed extract, the full_data ones run when the file is present
 python -m fraud_triage.pipeline --data full    # writes reports/results_full.json, test scores for each model and reports/app_full/ for the page
 python -m fraud_triage.bench --data full --windows 3   # prints the tables above
+python -m fraud_triage.bench --data extract --summary out.md   # also appends the tables to out.md (on CI no path, so the job summary)
 python -m fraud_triage.plots --data full       # saves docs/img/pr_curves.png and docs/img/cost_curve.png (fee 5)
 python -m fraud_triage.explain --data full     # saves docs/img/shap_summary.png, docs/img/shap_case.png and reports/shap_global_full.json
 python scripts/save_model.py                   # refits the seed 0 XGBoost and saves reports/xgboost_full.json for the page
