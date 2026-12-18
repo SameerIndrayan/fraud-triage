@@ -518,3 +518,13 @@ The fix is one function, `cost.labels`, used by both modules. It turns the label
 
 Other odd inputs tried and left as they are: empty arrays make `cost_curve` fail with an IndexError (there is no threshold to choose, so an error is the honest outcome), and a nan score is never flagged by `cost_at` because nan >= t is false. The models here never return nan, but that case is worth a check if a new model is added.
 
+
+## 24. Splitting bench.py
+
+By issue 44 `bench.py` was the hardest module to read: 386 lines that ran the benchmark, built the terminal tables, built the README tables, rewrote the README block and wrote the CI summary. The terminal and README versions of the metrics and cost tables were written out twice, cell by cell, so a change to one column had to be made in two places and could drift.
+
+The split follows what each piece needs. Running the benchmark needs the data, the models and the cost code. Turning a finished benchmark dict into markdown needs none of that, only the dict. So the markdown now lives in `tables.py`, which imports nothing from the package (a test checks this), and `bench.py` keeps the run, the README markers and the CI summary, 132 lines in place of 386.
+
+Inside `tables.py` one function builds the six metric cells of a model (`metric_cells`) and one builds the seven cost cells of a fee (`cost_cells`). The terminal table puts the short model name in front and the fit and score times after; the README table puts the long label in front. A test checks on the hand made benchmark dict that the terminal row for XGBoost at a fee of 2 is exactly `| xgboost ` followed by the README row.
+
+No number changed. Before the split the terminal tables, the README block and the CI summary text were built from `reports/benchmark.json` and saved; after it the same three were built again and compared as strings, and all three were identical. `tests/test_readme_results.py` makes the same check for the README block on every run.

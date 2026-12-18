@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from fraud_triage import bench
+from fraud_triage import bench, tables
 from fraud_triage.pipeline import REPORTS
 
 
@@ -40,7 +40,7 @@ def test_saved_benchmark_is_the_full_data_run(saved):
 
 
 def test_readme_block_is_rendered_from_saved_benchmark(saved, block):
-    assert block == bench.readme_results(saved)  # rerun bench --save --readme if this fails
+    assert block == tables.readme_results(saved)  # rerun bench --save --readme if this fails
 
 
 def test_metrics_table_values_match_benchmark(saved, block):
@@ -87,7 +87,7 @@ def test_threshold_study_table_values_match_benchmark(saved, block):
     study = [(m, s) for m in saved["models"] for s in m["threshold_study"]]
     assert len(rows) == len(study) == 9  # three models times fees 2, 5 and 20
     for r, (m, s) in zip(rows, study):
-        assert r[0] == bench.LABELS[m["model"]] and float(r[1]) == s["fee"]
+        assert r[0] == tables.LABELS[m["model"]] and float(r[1]) == s["fee"]
         for cell, want in zip(r[2].split(" / "), s["val_threshold_q"]):
             got = _thr_cell(cell)
             assert got == want if want is None else got == pytest.approx(want, abs=5e-5)
@@ -133,7 +133,7 @@ def test_capacity_table_matches_benchmark(saved, block):
     assert len(rows) == len(c["results"]) == 3 * 4  # amount rule and three models per budget
     for r, want in zip(rows, c["results"]):
         assert int(r[0]) == want["per_day"] and int(r[2]) == want["alerts"] == want["per_day"]  # test part is one day
-        assert r[1] == ("largest amounts" if want["rule"] == "amount" else f"{bench.LABELS[want['rule']]} score")
+        assert r[1] == ("largest amounts" if want["rule"] == "amount" else f"{tables.LABELS[want['rule']]} score")
         assert r[3] == f"{want['caught_frauds']}/75"
         assert float(r[4].replace(",", "")) == pytest.approx(want["caught_amount"], abs=5e-3)
         assert float(r[5].rstrip("%")) == pytest.approx(100 * want["share_amount_caught"], abs=0.05)
