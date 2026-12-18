@@ -167,3 +167,17 @@ def test_toy_budget_sweep_by_hand(n, model, amount):
     assert out["model"].caught_amount == model
     assert out["amount"].caught_amount == amount
     assert out["model"].caught_amount <= out["model"].total_fraud_amount == 440  # never more than all the fraud
+
+
+def test_string_labels_from_raw_openml_are_not_all_fraud():
+    raw = TOY.assign(Class=TOY["Class"].astype(str).astype("category"))  # '0' and '1' like the parquet file
+    r = capacity.budget(raw, 2, "model")
+    assert r.total_frauds == 4 and r.total_fraud_amount == 440  # same as the int table, the old code said 8 and 2250
+    assert r.caught_amount == 370
+    rep = capacity.budget_report(raw, {"m": TOY["score"]}, budgets=(2,))
+    assert rep["total_frauds"] == 4
+
+
+def test_bad_label_raises_in_budget():
+    with pytest.raises(ValueError, match="0 or 1"):
+        capacity.budget(TOY.assign(Class=[1, 2, 0, 0, 1, 1, 0, 0]), 2, "model")

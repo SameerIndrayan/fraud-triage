@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import pandas as pd
 
+from fraud_triage.cost import labels  # one place decides what counts as a fraud label
+
 SECONDS_PER_DAY = 86400
 RULES = ("model", "amount")  # model = highest score first, amount = largest transaction first
 
@@ -67,7 +69,7 @@ def _frame(df: pd.DataFrame, score_col: str):
         if c not in df.columns:
             raise KeyError(f"missing column {c}")
     return (df["Time"].to_numpy(dtype=float), df[score_col].to_numpy(dtype=float),
-            df["Amount"].to_numpy(dtype=float), df["Class"].to_numpy().astype(bool))
+            df["Amount"].to_numpy(dtype=float), labels(df["Class"].to_numpy()))
 
 
 def budget(df: pd.DataFrame, n: int, rule: str = "model", score_col: str = "score") -> CapacityResult:
@@ -113,7 +115,7 @@ def budget_report(df: pd.DataFrame, scores: dict, budgets=(50, 100, 200)) -> dic
     """json ready comparison for one test part: the amount rule once per budget, then each model's ranking"""
     time = df["Time"].to_numpy(dtype=float)
     days, counts = np.unique(day_of(time), return_counts=True)
-    y = df["Class"].to_numpy().astype(bool)
+    y = labels(df["Class"].to_numpy())
     amount = df["Amount"].to_numpy(dtype=float)
     rows = []
     for n in budgets:
