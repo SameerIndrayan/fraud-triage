@@ -507,3 +507,14 @@ What the release did:
 4. In `CHANGELOG.md`, add `## [1.0.0] - 2026-12-18` under an empty `Unreleased`, with a short summary of what the release does and the pull request bullets moved under it. The link at the bottom compares the foundation commit with the `v1.0.0` tag, which is made when the release is merged to `main`.
 
 `tests/test_version.py` also checks that the release section has a summary line and at least 10 bullets, using a small parser that is first run on a hand-written changelog: for `## [1.0.0] ... - a` followed by `## [0.1.0] ... - b` and a link line, it must return only `- a` for 1.0.0 and only `- b` for 0.1.0.
+
+## 23. A bug found by feeding the code odd input
+
+For issue 43 every public function in `cost.py` and `capacity.py` was called with empty arrays, nan, negative numbers, 2-d arrays and labels in other forms. The one that gave a silently wrong answer was the label. The code turned labels into true and false with `astype(bool)`. That is right for 0 and 1, but OpenML stores `Class` as a category with the strings `'0'` and `'1'`, and Python treats every non-empty string as true, so `'0'` became fraud too. `data.tidy` converts the column to integers, so the benchmark and the page were never affected, but anyone passing the raw column got a wrong result with no error.
+
+Hand example (in `tests/test_cost.py`): labels `'0', '1', '0', '1'`, scores 0.9, 0.8, 0.3, 0.1, amounts 100, 50, 20, 30, cut-off 0.5, fee 5. Rows 0 and 1 are flagged. Only row 1 is fraud, so 50 is caught and row 3's 30 is missed: cost 30 + 2 x 5 = 40. With every row read as fraud, row 2 (20) and row 3 (30) count as missed, giving 50 + 10 = 60. On the 8 row toy table of section 12 the capacity view reported 8 frauds worth 2,250 instead of 4 worth 440.
+
+The fix is one function, `cost.labels`, used by both modules. It turns the labels into numbers first (`'1'` becomes 1.0), then refuses anything that is not exactly 0 or 1, so a label of 2, -1, nan or `'yes'` stops with an error instead of being counted. Bool and float 0/1 labels give the same results as before, and all earlier tests pass unchanged.
+
+Other odd inputs tried and left as they are: empty arrays make `cost_curve` fail with an IndexError (there is no threshold to choose, so an error is the honest outcome), and a nan score is never flagged by `cost_at` because nan >= t is false. The models here never return nan, but that case is worth a check if a new model is added.
+

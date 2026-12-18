@@ -228,3 +228,41 @@ def test_alert_queue_length_matches_cost_at_alerts():
         q = cost.alert_queue(f, t)
         assert len(q) == cost.cost_at(f["Class"], f["score"], f["Amount"], t, fee=1).alerts
     assert len(cost.alert_queue(f, np.inf)) == 0  # flag nothing gives an empty queue
+
+
+# raw openml labels are the strings '0' and '1', bool('0') is True so they used to turn every row into a fraud
+STR_Y = ["0", "1", "0", "1"]
+STR_SCORE = [0.9, 0.8, 0.3, 0.1]
+STR_AMOUNT = [100, 50, 20, 30]
+
+
+def test_string_labels_read_as_numbers():
+    c = cost.cost_at(STR_Y, STR_SCORE, STR_AMOUNT, threshold=0.5, fee=5)
+    assert c.alerts == 2  # rows 0 and 1
+    assert c.caught_frauds == 1 and c.caught_amount == 50  # only row 1 is fraud, row 0 is a 100 dollar legit
+    assert c.missed_frauds == 1 and c.missed_amount == 30  # row 3
+    assert c.total == 40  # 30 missed + 2 alerts x 5, the old code said 60
+
+
+def test_category_labels_match_int_labels():
+    import pandas as pd
+    cat = pd.Series(STR_Y, dtype="category")  # how the openml parquet stores Class
+    a = cost.best_threshold(cat, STR_SCORE, STR_AMOUNT, fee=20)
+    b = cost.best_threshold([0, 1, 0, 1], STR_SCORE, STR_AMOUNT, fee=20)
+    assert a == b
+    # by hand at fee 20: nothing 80, 0.9 gives 100, 0.8 gives 30 + 40 = 70, 0.3 gives 90, 0.1 gives 80
+    assert b.threshold == 0.8 and b.total == 70  # all fraud labels would have picked 0.1 instead
+
+
+@pytest.mark.parametrize("bad", [[2, 0, 0, 1], [-1, 0, 0, 1], [np.nan, 0, 0, 1], ["yes", "no", "no", "yes"]])
+def test_labels_other_than_0_and_1_raise(bad):
+    with pytest.raises(ValueError, match="0 or 1"):
+        cost.cost_at(bad, STR_SCORE, STR_AMOUNT, 0.5, 5)
+    with pytest.raises(ValueError, match="0 or 1"):
+        cost.stratified_indices(bad, np.random.default_rng(0))
+
+
+def test_bool_and_float_labels_still_work():
+    a = cost.cost_at([False, True, False, True], STR_SCORE, STR_AMOUNT, 0.5, 5)
+    b = cost.cost_at([0.0, 1.0, 0.0, 1.0], STR_SCORE, STR_AMOUNT, 0.5, 5)
+    assert a == b and a.total == 40

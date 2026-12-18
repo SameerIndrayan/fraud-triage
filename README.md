@@ -83,6 +83,7 @@ flowchart TB
     cost --> plots
     cost --> bench
     cost --> app
+    cost --> capacity
     capacity --> bench
     capacity --> app
     pipeline --> artifact
@@ -115,8 +116,8 @@ flowchart TB
 | `src/fraud_triage/split.py` | time ordered train / validation / test split, tied timestamps stay in one part; `rolling_windows` for several forward splits |
 | `src/fraud_triage/models.py` | class weighted logistic regression, random forest and XGBoost, and the registry the pipeline and bench loop over |
 | `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
-| `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser, `alert_queue` (flagged rows sorted by score); each cost breakdown also gives the precision and recall of its alerts |
-| `src/fraud_triage/capacity.py` | fixed daily alert budget: top N per day by model score or by amount, frauds and fraud dollars caught, deterministic ties, `budget_report` for the benchmark |
+| `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser, `alert_queue` (flagged rows sorted by score), `labels` (accepts only 0 and 1, so the raw OpenML strings '0' and '1' are read as numbers); each cost breakdown also gives the precision and recall of its alerts |
+| `src/fraud_triage/capacity.py` | fixed daily alert budget: top N per day by model score or by amount, frauds and fraud dollars caught, deterministic ties, `budget_report` for the benchmark; reads labels through `cost.labels` |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json` and then the page's folder through `artifact.py`; `saved_parts` scores the committed XGBoost fit `reports/xgboost_full.json` |
 | `src/fraud_triage/artifact.py` | saves what the page needs to `reports/app_<data>/` (XGBoost json, scored validation and test parquet, test scores of all three models, `meta.json` with a SHA-256 of the data); `load_or_build` loads it when the checksum and the rest of the key match and trains otherwise |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line; cost against alerts (log x, cut-off on the top axis, y clipped to the useful region) with the 0.5 cut-off, the validation choice and the hindsight best marked (`cost_marks`); used by the app and for `docs/img/pr_curves.png` and `docs/img/cost_curve.png` |
