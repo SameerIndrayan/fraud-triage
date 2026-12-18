@@ -60,3 +60,5 @@ Item 18 result: the README has the GitHub Actions badge for `ci.yml`, and the CI
 
 Item 19 result: `CHANGELOG.md` now has a dated `0.1.0` heading (2026-12-17) for the foundation and an `Unreleased` section grouped into Added, Changed and Fixed that lists all 18 merged pull requests (#22 to #39), with a link for each. `tests/test_changelog.py` checks the version heading, the heading order, the links, and that every merge in `git log` has a bullet (skipped on CI's one-commit checkout). Details in docs/HOW_IT_WORKS.md section 20.
 
+Item 20 result: the README ends with What I learned (overlapping intervals of 0.722 to 0.884 and 0.699 to 0.869, the validation threshold beating 0.5 for XGBoost only at a fee of 2, logistic regression's 0.5 cut-off costing 32,701.30 at a fee of 20, the amount rule catching nothing at 100 a day, SHAP naming only PCA components) and Next steps (calibration, chargeback costs, drift checks). `tests/test_readme_reflection.py` checks that every number in both sections is in `reports/benchmark.json` and that the required headings are present in order. Details in docs/HOW_IT_WORKS.md section 21.
+
