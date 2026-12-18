@@ -28,7 +28,7 @@ All notable changes to this project are listed here, newest first. The format fo
 - The cost chart on the Streamlit page now shows cost against the number of test alerts on a log axis with the score cut-off on the top axis, clips the y axis to the region around the cheapest point, and marks the 0.5 cut-off, the validation choice and the hindsight best on test with their alerts and cost; a caption gives the gap to the hindsight best, and `python -m fraud_triage.plots` also saves `docs/img/cost_curve.png` ([#35])
 - New README captures of the running page on the full data: `scripts/screenshot.py` saves the whole page as `docs/img/app_full.png` and a short GIF `docs/img/app_demo.gif` (fee slider moved from $5 to $10, the 10th alert picked, its SHAP waterfall shown) with headless Chrome; they replace the older `docs/img/app_cost_curve.png` ([#37])
 - The README architecture section is redrawn from the code: the diagram shows every module in `src/fraud_triage` (including `capacity.py`, `explain.py`, `plots.py`, `artifact.py` and `__init__.py`) with one arrow per import and the files they read and write, the module table has a row for each, and a new sequence diagram shows what the Streamlit page does on load (data, checksum, load the saved folder or train, then the views); `tests/test_architecture.py` reads every import with `ast` and fails if the diagram, the table or the functions the sequence names drift from the code ([#38])
-- `CHANGELOG.md` now follows Keep a Changelog: a dated 0.1.0 heading for the foundation, the merged pull requests under Unreleased grouped into Added, Changed and Fixed, and a link for every pull request; `tests/test_changelog.py` checks that the package version has a heading and that every merged pull request in `git log` has a bullet
+- `CHANGELOG.md` now follows Keep a Changelog: a dated 0.1.0 heading for the foundation, the merged pull requests under Unreleased grouped into Added, Changed and Fixed, and a link for every pull request; `tests/test_changelog.py` checks that the package version has a heading and that every merged pull request in `git log` has a bullet ([#40])
 
 ### Fixed
 
@@ -70,3 +70,4 @@ The foundation, committed straight to `main` before the first pull request.
 [#37]: https://github.com/SameerIndrayan/fraud-triage/pull/37
 [#38]: https://github.com/SameerIndrayan/fraud-triage/pull/38
 [#39]: https://github.com/SameerIndrayan/fraud-triage/pull/39
+[#40]: https://github.com/SameerIndrayan/fraud-triage/pull/40
