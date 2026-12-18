@@ -36,8 +36,22 @@ class CostBreakdown:
         return self.caught_frauds / frauds  # share of frauds that got an alert
 
 
+def labels(y) -> np.ndarray:
+    """fraud labels as bool, only 0 and 1 allowed in any form (int, float, bool, '0'/'1' strings)"""
+    raw = np.asarray(y)
+    if raw.dtype == bool:
+        return raw
+    try:
+        num = raw.astype(float)  # '1' becomes 1.0, plain astype(bool) would make the string '0' true
+    except ValueError:
+        raise ValueError("labels must be 0 or 1") from None  # words like 'yes' end up here
+    if not np.isin(num, (0.0, 1.0)).all():  # nan and 2 fail this too
+        raise ValueError("labels must be 0 or 1")
+    return num == 1.0
+
+
 def _arrays(y, score, amount):
-    y = np.asarray(y).astype(bool)
+    y = labels(y)
     score = np.asarray(score, dtype=float)
     amount = np.asarray(amount, dtype=float)
     if not (len(y) == len(score) == len(amount)):
@@ -97,7 +111,7 @@ def best_threshold(y, score, amount, fee: float) -> CostBreakdown:
 
 def stratified_indices(y, rng) -> np.ndarray:
     """one resample of the rows, frauds drawn from frauds and legit from legit, same draw as evaluate.bootstrap_values"""
-    y = np.asarray(y).astype(bool)
+    y = labels(y)
     pos, neg = np.flatnonzero(y), np.flatnonzero(~y)
     return np.concatenate([
         rng.choice(pos, size=len(pos), replace=True) if len(pos) else pos,  # fraud count stays fixed
@@ -147,7 +161,7 @@ class ThresholdSpread:
 def threshold_bootstrap(y, score, amount, fee: float, n: int = 1000, seed: int = 0,
                         test=None) -> ThresholdSpread:
     """cheapest threshold on n stratified resamples of the validation rows, test = (y, score, amount) or none"""
-    y_arr = np.asarray(y).astype(bool)
+    y_arr = labels(y)
     order, s, fraud_amt, ends, _ = _ranked(y, score, amount)
     thr = np.r_[np.inf, s[ends]]
     rng = np.random.default_rng(seed)
@@ -166,7 +180,7 @@ def threshold_bootstrap(y, score, amount, fee: float, n: int = 1000, seed: int =
 
 def bootstrap_alert_cost(y, score, amount, fee: float, n: int = 1000, seed: int = 0) -> dict[str, np.ndarray]:
     """mean cost over resamples of flagging the top k rows of each resample, for k = 0 .. rows"""
-    y_arr = np.asarray(y).astype(bool)
+    y_arr = labels(y)
     order, s, fraud_amt, ends, group = _ranked(y, score, amount)
     rows = len(s)
     k = np.arange(1, rows + 1)
@@ -197,7 +211,7 @@ def alert_queue(frame: pd.DataFrame, threshold: float, score_col: str = "score")
         "hour": flagged["Time"].to_numpy(dtype=float) / 3600,  # seconds since the first transaction in hours
         "amount": flagged["Amount"].to_numpy(dtype=float),
         "score": flagged[score_col].to_numpy(dtype=float),
-        "fraud": flagged["Class"].to_numpy().astype(bool),  # the true label, known only after the fact
+        "fraud": labels(flagged["Class"].to_numpy()),  # the true label, known only after the fact
     })
     order = np.lexsort((out["row"].to_numpy(), -out["score"].to_numpy()))  # score high to low, ties go to the earlier row
     return out.iloc[order].reset_index(drop=True)
