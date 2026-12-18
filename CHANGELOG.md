@@ -7,7 +7,7 @@ All notable changes to this project are listed here, newest first. The format fo
 ### Added
 
 - Release v1.0.0 ([#42]).
-- `docs/WORKED_EXAMPLE.md` walks the method on 30 made up transactions a reader can check by hand: the time split, the cut-off picked on validation at a fee of 5 (0.40, cost 20), that cut-off on test (110 against 135 at 0.5 and 25 in hindsight) and average precision (0.5889); the README links it and `tests/test_worked_example.py` runs the code on the doc's own tables
+- `docs/WORKED_EXAMPLE.md` walks the method on 30 made up transactions a reader can check by hand: the time split, the cut-off picked on validation at a fee of 5 (0.40, cost 20), that cut-off on test (110 against 135 at 0.5 and 25 in hindsight) and average precision (0.5889); the README links it and `tests/test_worked_example.py` runs the code on the doc's own tables ([#48])
 
 ### Changed
 
@@ -95,3 +95,4 @@ The foundation, committed straight to `main` before the first pull request.
 [#42]: https://github.com/SameerIndrayan/fraud-triage/pull/42
 [#46]: https://github.com/SameerIndrayan/fraud-triage/pull/46
 [#47]: https://github.com/SameerIndrayan/fraud-triage/pull/47
+[#48]: https://github.com/SameerIndrayan/fraud-triage/pull/48
