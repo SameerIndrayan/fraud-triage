@@ -21,6 +21,11 @@ ml-model-service; UI: single-page-visualization; stack: Python 3.11, pandas, sci
 - cost.py: cost of a threshold = sum of missed fraud amounts + review fee x alerts; picks the cheapest threshold on validation and reports the test cost
 - capacity.py: for a budget of N alerts per day, ranks by score and reports fraud amount caught versus an amount-only rule
 - explain.py: SHAP global summary and a per-transaction waterfall for flagged cases, with a note on PCA features
+- pipeline.py: runs all three models end to end on one split, writes reports/results_*.json and then the page's saved folder; loads the committed XGBoost fit
+- artifact.py: saves and loads reports/app_<data>/ (model, scored parts, SHA-256 of the data) so the page skips training when the key matches
+- plots.py: precision-recall curves and the cost against alerts chart, shared by the page and the README figures
+- bench.py: the full benchmark behind reports/benchmark.json and the README Results tables
+- the README Architecture section draws every module with one arrow per import plus the page's load sequence, and tests/test_architecture.py checks both against the code
 - app.py: Streamlit page with a cost-per-review slider, threshold curve, PR curve, alert queue and SHAP chart for the selected case
 - docs/HOW_IT_WORKS.md and a short precision and recall write-up with the real measured numbers
 
