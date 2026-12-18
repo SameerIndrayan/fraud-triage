@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import time
+from pathlib import Path
 
 from fraud_triage import capacity, cost, data, evaluate, models
 from fraud_triage.pipeline import FEES, REPORTS, fee_report, threshold_study, window_study
@@ -334,6 +336,24 @@ def readme_block(text: str) -> str:
     return text[text.index(START) + len(START): text.index(END)].strip("\n")
 
 
+def summary_text(b: dict) -> str:
+    head = f"## benchmark, {b['source']} data"  # one heading so several runs in one job stay apart
+    return f"{head}\n\n{to_markdown(b)}\n\n"  # blank lines around it or github glues the tables together
+
+
+def write_summary(b: dict, path: str | os.PathLike) -> Path:
+    path = Path(path)
+    with path.open("a", encoding="utf-8") as f:  # append, other steps may have written to the same summary
+        f.write(summary_text(b))
+    return path
+
+
+def summary_path(arg: str, env=os.environ) -> str | None:
+    if arg:  # an explicit path wins
+        return arg
+    return env.get("GITHUB_STEP_SUMMARY") or None  # github actions sets this for every step
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", choices=["full", "extract"], default="full")
@@ -342,7 +362,12 @@ def main() -> None:
                     help="also refit and score every model on N rolling time windows")
     ap.add_argument("--save", action="store_true", help="write reports/benchmark.json")
     ap.add_argument("--readme", action="store_true", help="rewrite the readme results block from this run")
+    ap.add_argument("--summary", nargs="?", const="", default=None, metavar="PATH",
+                    help="append the tables to PATH, or to $GITHUB_STEP_SUMMARY when no path is given")
     args = ap.parse_args()
+    summary = None if args.summary is None else summary_path(args.summary)
+    if args.summary is not None and summary is None:
+        ap.error("--summary needs a path when GITHUB_STEP_SUMMARY is not set")  # fail before the long run
     if args.readme and args.data != "full":
         ap.error("--readme only makes sense with --data full")  # readme quotes the full data run
     b = run(args.data, n_boot=args.n_boot, n_windows=args.windows)
@@ -352,6 +377,8 @@ def main() -> None:
     if args.readme:
         b = json.loads(json.dumps(b, default=float))  # same values the saved file holds
         README.write_text(replace_block(README.read_text(), readme_results(b)))
+    if summary:
+        write_summary(b, summary)
     print(to_markdown(b))
 
 

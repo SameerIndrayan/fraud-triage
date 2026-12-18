@@ -177,3 +177,58 @@ def test_capacity_table_hand_checked():
     two = dict(c, rows_by_day={"0": 4, "1": 1200})
     assert bench._span(two) == "covers 2 days (day 0: 4 rows, day 1: 1,200 rows), so each budget is spent once per day"
     assert bench.capacity_table({}) == []
+
+
+def _tiny_full():
+    b = _tiny()
+    b.update(source="extract", rows=20000, timing_seconds={"load": 0.25, "cost_curve_test": 0.01})  # what to_markdown also reads
+    return b
+
+
+def test_summary_text_hand_checked():
+    text = bench.summary_text(_tiny_full())
+    lines = text.splitlines()
+    assert lines[0] == "## benchmark, extract data"
+    assert lines[1] == ""  # github needs the blank line before the first table line
+    assert lines[2] == "data: extract (20000 rows), test part: 4000 rows, 4 frauds, seed 0"
+    assert "| logistic | 0.7000 | 0.610 to 0.889 | 0.0013 | 0.7500 | 0.500 to 1.000 | 0.5000 | 1.5 | 0.0123 |" in lines
+    assert "| xgboost | 2 | 0.1235 | 10 | 3/4 | 400.00 | 600.25 | 1234.50 | 6.00 (0.9000) |" in lines
+    assert text.endswith("per model in the first table\n\n")  # ends apart from whatever comes next
+
+
+def test_write_summary_appends(tmp_path):
+    f = tmp_path / "summary.md"
+    f.write_text("## tests\n\nall passed\n\n")  # an earlier step wrote here first
+    bench.write_summary(_tiny_full(), f)
+    bench.write_summary(_tiny_full(), f)
+    text = f.read_text()
+    assert text.startswith("## tests\n\nall passed\n\n## benchmark, extract data\n")  # earlier text kept
+    assert text.count("## benchmark, extract data") == 2
+
+
+def test_summary_path_prefers_the_argument():
+    env = {"GITHUB_STEP_SUMMARY": "/tmp/gh_summary"}
+    assert bench.summary_path("out.md", env) == "out.md"
+    assert bench.summary_path("", env) == "/tmp/gh_summary"
+    assert bench.summary_path("", {}) is None
+    assert bench.summary_path("", {"GITHUB_STEP_SUMMARY": ""}) is None
+
+
+def test_main_summary_flag_writes_the_printed_tables(tmp_path, monkeypatch, capsys):
+    f = tmp_path / "step_summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(f))
+    monkeypatch.setattr("sys.argv", ["bench", "--data", "extract", "--n-boot", "20", "--summary"])
+    bench.main()
+    printed = capsys.readouterr().out
+    text = f.read_text()
+    assert text.startswith("## benchmark, extract data\n\ndata: extract (6041 rows)")
+    assert printed.strip() in text  # the summary holds exactly the tables the step printed
+
+
+def test_main_summary_without_path_or_env_stops_early(monkeypatch):
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.setattr("sys.argv", ["bench", "--data", "extract", "--summary"])
+    monkeypatch.setattr(bench, "run", lambda *a, **k: pytest.fail("ran the benchmark before checking the path"))
+    with pytest.raises(SystemExit) as e:
+        bench.main()
+    assert e.value.code == 2  # argparse usage error
