@@ -4,6 +4,10 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
+The design in docs/DESIGN.md is complete. Three class weighted models (logistic regression, random forest, XGBoost) are trained on one time split of the 284,807 ULB transactions and judged with precision-recall measures and stratified bootstrap intervals: on the 56,962 row test part (75 frauds) average precision is 0.7451, 0.8062 and 0.7882 against a no-skill line of 0.0013, with overlapping 95 percent intervals. The alert threshold is picked on validation from money (missed fraud amounts plus a review fee per alert), its stability is measured by resampling, and three rolling time windows repeat the test on later periods. A daily budget view compares the model ranking with reviewing the largest amounts (at 100 a day XGBoost catches 5,093.21 of 7,729.26 test fraud dollars, the amount rule nothing), and SHAP explains the XGBoost score globally and for each alert. The Streamlit page brings these together and loads a saved fit instead of training on start. Every README number comes from `reports/benchmark.json`, rerun for this release on the full data.
+
 ### Added
 
 - Added logistic regression and random forest baselines next to XGBoost; the pipeline and benchmark now train all three on the same time split and seed and report one metrics row per model ([#22])
@@ -23,6 +27,7 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ### Changed
 
+- Version 1.0.0 in `pyproject.toml` and `fraud_triage.__version__`; the full data benchmark with three windows was rerun for the release and every accuracy, cost, budget and window number came out the same as before (only the timings moved), the README results block and `reports/benchmark.json` were rewritten from that run and the page GIF recaptured; `tests/test_version.py` checks that the two version strings agree and that this heading has a summary and bullets
 - README Results tables are now written by `python -m fraud_triage.bench --data full --save --readme` from the same full data run as `reports/benchmark.json`, and a test fails if any table number differs from the json; the bench also times the bootstrap per model ([#25])
 - The seed 0 XGBoost fit behind the README is now committed as `reports/xgboost_full.json` (`scripts/save_model.py`) and the page and the full data queue tests load it (`pipeline.saved_parts`): a refit on the Linux CI runner gave a different model (0.0974 and 226 alerts at $2 instead of 0.1287 and 203) because XGBoost's row and column sampling depends on the C++ standard library; a test checks the saved fit matches `reports/benchmark.json` at all three fees, and the full data page test gets 600 s since it still fits the forest on CI ([#32])
 - The Streamlit page no longer trains on every start: `python -m fraud_triage.pipeline` saves the XGBoost model, the scored validation and test parts, all three models' test scores and a SHA-256 checksum of the data to `reports/app_<data>/` (`artifact.py`), and the page loads it when the checksum and the rest of the key match, otherwise trains and says why in the sidebar; on the full data the first render took 2.2 s instead of 8.8 s on a 28-core machine ([#34])
@@ -51,7 +56,8 @@ The foundation, committed straight to `main` before the first pull request.
 - CI on GitHub Actions that runs the offline tests, then the full data tests and the benchmark, on every push and pull request
 - README, docs/DESIGN.md, docs/DATA.md, docs/HOW_IT_WORKS.md and docs/ROADMAP.md
 
-[Unreleased]: https://github.com/SameerIndrayan/fraud-triage/compare/4a8890e...HEAD
+[Unreleased]: https://github.com/SameerIndrayan/fraud-triage/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/SameerIndrayan/fraud-triage/compare/4a8890e...v1.0.0
 [0.1.0]: https://github.com/SameerIndrayan/fraud-triage/tree/4a8890e
 [#22]: https://github.com/SameerIndrayan/fraud-triage/pull/22
 [#23]: https://github.com/SameerIndrayan/fraud-triage/pull/23
