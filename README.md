@@ -2,7 +2,7 @@
 
 Scores card transactions for fraud with three models (logistic regression, random forest, XGBoost) and picks the alert threshold from money instead of from a default 0.5 cut-off. Built on the public ULB credit card fraud data (284,807 transactions, 492 frauds).
 
-This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score, a SHAP waterfall for a single flagged transaction, an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked, a reviews-per-day slider in the page that shows what each staffing level catches, a saved model and score folder the page loads instead of training on every start, and a cost chart drawn against the number of alerts with the useful region in view. The plan for the rest is in [docs/ROADMAP.md](docs/ROADMAP.md).
+This is the foundation release plus the two baseline models, bootstrap intervals, precision-recall curves, a study of how stable the cost-optimal threshold is, rolling time windows that repeat the test on three later periods, a daily alert budget that compares the model ranking with a largest-amount rule at 50, 100 and 200 reviews a day, a global SHAP ranking of the features behind the XGBoost score, a SHAP waterfall for a single flagged transaction, an alert queue in the Streamlit page that draws that waterfall for whichever alert is picked, a reviews-per-day slider in the page that shows what each staffing level catches, a saved model and score folder the page loads instead of training on every start, a cost chart drawn against the number of alerts with the useful region in view, and a precision and recall write-up that quotes only the saved benchmark. The plan for the rest is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ![streamlit page with the review fee slider, headline costs, the XGBoost test cost curve and the precision-recall curves of all three models](docs/img/app_cost_curve.png)
 
@@ -22,7 +22,7 @@ A fraud team can only review so many alerts, and only about 0.17 percent of tran
 8. Explain the XGBoost score with SHAP (`shap.TreeExplainer`, exact for trees): every test transaction's log odds score is split into a base value plus one contribution per feature, and the mean absolute contribution ranks all 29 features. A test checks that the parts add back up to the model's raw score. For one flagged transaction, `explain.case_explanation` lists the features that pushed its score up and down the most and `explain.waterfall_figure` draws them as a waterfall from the base value to the case's score.
 9. In the Streamlit page, list the test transactions flagged at the validation threshold, highest score first, with time, amount, score and the true label (`cost.alert_queue`). Picking a row draws its waterfall, so the analyst sees why that alert was raised. A second sidebar slider sets the reviews per day and the page shows the fraud dollars the XGBoost ranking and the largest-amount rule catch with that many reviews (`capacity.compare`).
 
-How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). Data source and licence: [docs/DATA.md](docs/DATA.md).
+How each step works, in more detail: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). A short precision and recall write-up with a worked example from the test part, quoting only numbers from `reports/benchmark.json` (a test checks every number in it): [docs/PRECISION_RECALL.md](docs/PRECISION_RECALL.md). Data source and licence: [docs/DATA.md](docs/DATA.md).
 
 ## Architecture
 
@@ -56,7 +56,7 @@ flowchart LR
 | `src/fraud_triage/split.py` | time ordered train / validation / test split, tied timestamps stay in one part; `rolling_windows` for several forward splits |
 | `src/fraud_triage/models.py` | class weighted logistic regression, random forest and XGBoost, and the registry the pipeline and bench loop over |
 | `src/fraud_triage/evaluate.py` | precision-recall measures and stratified bootstrap 95 percent intervals |
-| `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser, `alert_queue` (flagged rows sorted by score) |
+| `src/fraud_triage/cost.py` | cost of a threshold, cost curve, cheapest threshold with a tie rule, bootstrap spread of that threshold, smoothed chooser, `alert_queue` (flagged rows sorted by score); each cost breakdown also gives the precision and recall of its alerts |
 | `src/fraud_triage/capacity.py` | fixed daily alert budget: top N per day by model score or by amount, frauds and fraud dollars caught, deterministic ties, `budget_report` for the benchmark |
 | `src/fraud_triage/pipeline.py` | thin end-to-end run over all models that writes `reports/results_*.json`; `saved_parts` scores the committed XGBoost fit `reports/xgboost_full.json` |
 | `src/fraud_triage/artifact.py` | saves what the page needs to `reports/app_<data>/` (XGBoost json, scored validation and test parquet, test scores of all three models, `meta.json` with a SHA-256 of the data); `load_or_build` loads it when the checksum and the rest of the key match and trains otherwise |
@@ -146,7 +146,7 @@ Rolling windows: the timeline is cut into 5 blocks of about equal row count. Win
 | 3 | 5 | 7729.26 | 3601.68 | 9931.30 | 4709.89 | 2963.27 | 3383.09 | 3096.05 |
 | 3 | 20 | 7729.26 | 4345.97 | 32701.30 | 3998.27 | 3938.27 | 4874.54 | 4476.05 |
 
-Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.28 s, random forest 5.86 s, XGBoost 2.87 s. Scoring the 56,962 test rows took 0.0033 s, 0.0469 s, 0.0108 s. The 1,000 bootstrap resamples took 10.3 s, 4.6 s, 10.1 s; the threshold study at three fees took 14.2 s, 13.4 s, 13.9 s. The rolling windows took 18.8 s for all models.
+Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.27 s, random forest 6.87 s, XGBoost 2.71 s. Scoring the 56,962 test rows took 0.0025 s, 0.3405 s, 0.0099 s. The 1,000 bootstrap resamples took 10.5 s, 4.8 s, 10.4 s; the threshold study at three fees took 14.5 s, 14.4 s, 14.1 s. The rolling windows took 19.1 s for all models.
 <!-- bench results end -->
 
 The accuracy and cost numbers are the same on every run (fixed seed 0); timings vary from run to run.

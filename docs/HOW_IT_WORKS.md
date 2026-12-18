@@ -28,6 +28,8 @@ Two more numbers people ask for:
 - **Recall at 90 percent precision**: the most fraud you can catch while keeping 9 in 10 alerts real. Here 0.7467, so 56 of the 75 test frauds.
 - **Precision at 80 percent recall**: if you insist on catching 80 percent of fraud, how clean are the alerts. Here 0.5310, about one real fraud per two alerts.
 
+A shorter write-up of precision, recall, average precision, the no-skill line and the cost trade-off, with XGBoost's alerts, frauds, precision and recall at the 0.5 cut-off, the validation choice and the hindsight best worked through by hand, is in [PRECISION_RECALL.md](PRECISION_RECALL.md). Every cost row in `reports/benchmark.json` now stores `precision` and `recall` next to the counts, so that write-up only quotes the file.
+
 ### The precision-recall curve
 
 ![precision-recall curves of the three models on the test part](img/pr_curves.png)

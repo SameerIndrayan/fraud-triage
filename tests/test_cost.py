@@ -22,6 +22,25 @@ def test_cost_at_half_with_fee_5():
     assert c.total == 360
 
 
+def test_precision_and_recall_at_half_by_hand():
+    c = cost.cost_at(Y, SCORE, AMOUNT, threshold=0.5, fee=5)
+    assert c.precision == 0.5  # 2 frauds in 4 alerts
+    assert c.recall == 0.5  # 2 of the 4 frauds caught
+    c = cost.cost_at(Y, SCORE, AMOUNT, threshold=0.4, fee=5)
+    assert c.precision == 0.6  # 3 frauds in 5 alerts
+    assert c.recall == 0.75  # 3 of 4
+    c = cost.cost_at(Y, SCORE, AMOUNT, threshold=0.1, fee=5)
+    assert c.precision == 0.5 and c.recall == 1.0  # flag all 8, all 4 frauds
+
+
+def test_precision_undefined_when_nothing_flagged():
+    c = cost.cost_at(Y, SCORE, AMOUNT, threshold=np.inf, fee=5)
+    assert c.precision is None  # 0 alerts, no share to take
+    assert c.recall == 0.0
+    c = cost.cost_at([0, 0], [0.9, 0.1], [1, 1], threshold=0.5, fee=5)
+    assert c.recall is None and c.precision == 0.0  # no frauds at all
+
+
 def test_threshold_equal_to_a_score_flags_that_row():
     c = cost.cost_at(Y, SCORE, AMOUNT, threshold=0.40, fee=1)
     assert c.alerts == 5

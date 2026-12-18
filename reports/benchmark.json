@@ -60,7 +60,9 @@
             "caught_amount": 5361.98,
             "missed_amount": 2367.28,
             "review_cost": 582.0,
-            "total": 2949.28
+            "total": 2949.28,
+            "precision": 0.21993127147766323,
+            "recall": 0.8533333333333334
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -70,7 +72,9 @@
             "caught_amount": 5387.96,
             "missed_amount": 2341.3,
             "review_cost": 3036.0,
-            "total": 5377.3
+            "total": 5377.3,
+            "precision": 0.04413702239789196,
+            "recall": 0.8933333333333333
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -80,7 +84,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.9825041916046373,
@@ -90,7 +96,9 @@
             "caught_amount": 5343.78,
             "missed_amount": 2385.48,
             "review_cost": 250.0,
-            "total": 2635.48
+            "total": 2635.48,
+            "precision": 0.488,
+            "recall": 0.8133333333333334
           }
         },
         {
@@ -104,7 +112,9 @@
             "caught_amount": 4392.58,
             "missed_amount": 3336.6800000000003,
             "review_cost": 265.0,
-            "total": 3601.6800000000003
+            "total": 3601.6800000000003,
+            "precision": 0.9433962264150944,
+            "recall": 0.6666666666666666
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -114,7 +124,9 @@
             "caught_amount": 5387.96,
             "missed_amount": 2341.3,
             "review_cost": 7590.0,
-            "total": 9931.3
+            "total": 9931.3,
+            "precision": 0.04413702239789196,
+            "recall": 0.8933333333333333
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -124,7 +136,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.9998963679301491,
@@ -134,7 +148,9 @@
             "caught_amount": 5089.2300000000005,
             "missed_amount": 2640.03,
             "review_cost": 365.0,
-            "total": 3005.03
+            "total": 3005.03,
+            "precision": 0.7534246575342466,
+            "recall": 0.7333333333333333
           }
         },
         {
@@ -148,7 +164,9 @@
             "caught_amount": 4383.29,
             "missed_amount": 3345.9700000000003,
             "review_cost": 1000.0,
-            "total": 4345.97
+            "total": 4345.97,
+            "precision": 0.98,
+            "recall": 0.6533333333333333
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -158,7 +176,9 @@
             "caught_amount": 5387.96,
             "missed_amount": 2341.3,
             "review_cost": 30360.0,
-            "total": 32701.3
+            "total": 32701.3,
+            "precision": 0.04413702239789196,
+            "recall": 0.8933333333333333
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -168,7 +188,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.9998963679301491,
@@ -178,7 +200,9 @@
             "caught_amount": 5089.2300000000005,
             "missed_amount": 2640.03,
             "review_cost": 1460.0,
-            "total": 4100.030000000001
+            "total": 4100.030000000001,
+            "precision": 0.7534246575342466,
+            "recall": 0.7333333333333333
           }
         }
       ],
@@ -212,7 +236,9 @@
               "caught_amount": 5361.98,
               "missed_amount": 2367.28,
               "review_cost": 582.0,
-              "total": 2949.28
+              "total": 2949.28,
+              "precision": 0.21993127147766323,
+              "recall": 0.8533333333333334
             }
           },
           "smoothed": {
@@ -226,7 +252,9 @@
               "caught_amount": 5361.98,
               "missed_amount": 2367.28,
               "review_cost": 622.0,
-              "total": 2989.28
+              "total": 2989.28,
+              "precision": 0.2057877813504823,
+              "recall": 0.8533333333333334
             }
           },
           "test_cost_at_default_05": 5377.3
@@ -260,7 +288,9 @@
               "caught_amount": 4392.58,
               "missed_amount": 3336.6800000000003,
               "review_cost": 265.0,
-              "total": 3601.6800000000003
+              "total": 3601.6800000000003,
+              "precision": 0.9433962264150944,
+              "recall": 0.6666666666666666
             }
           },
           "smoothed": {
@@ -274,7 +304,9 @@
               "caught_amount": 4392.58,
               "missed_amount": 3336.6800000000003,
               "review_cost": 270.0,
-              "total": 3606.6800000000003
+              "total": 3606.6800000000003,
+              "precision": 0.9259259259259259,
+              "recall": 0.6666666666666666
             }
           },
           "test_cost_at_default_05": 9931.3
@@ -308,7 +340,9 @@
               "caught_amount": 4383.29,
               "missed_amount": 3345.9700000000003,
               "review_cost": 1000.0,
-              "total": 4345.97
+              "total": 4345.97,
+              "precision": 0.98,
+              "recall": 0.6533333333333333
             }
           },
           "smoothed": {
@@ -322,19 +356,21 @@
               "caught_amount": 4392.58,
               "missed_amount": 3336.6800000000003,
               "review_cost": 1060.0,
-              "total": 4396.68
+              "total": 4396.68,
+              "precision": 0.9433962264150944,
+              "recall": 0.6666666666666666
             }
           },
           "test_cost_at_default_05": 32701.3
         }
       ],
       "timing_seconds": {
-        "fit": 0.275,
-        "score_test": 0.0033,
-        "bootstrap": 10.26,
-        "threshold_study": 14.15
+        "fit": 0.272,
+        "score_test": 0.0025,
+        "bootstrap": 10.46,
+        "threshold_study": 14.53
       },
-      "score_rows_per_second": 17469212
+      "score_rows_per_second": 23012235
     },
     {
       "model": "random_forest",
@@ -366,7 +402,9 @@
             "caught_amount": 5379.37,
             "missed_amount": 2349.89,
             "review_cost": 944.0,
-            "total": 3293.89
+            "total": 3293.89,
+            "precision": 0.13771186440677965,
+            "recall": 0.8666666666666667
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -376,7 +414,9 @@
             "caught_amount": 5090.990000000001,
             "missed_amount": 2638.27,
             "review_cost": 130.0,
-            "total": 2768.27
+            "total": 2768.27,
+            "precision": 0.8769230769230769,
+            "recall": 0.76
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -386,7 +426,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.2749928663581277,
@@ -396,7 +438,9 @@
             "caught_amount": 5328.25,
             "missed_amount": 2401.0099999999998,
             "review_cost": 142.0,
-            "total": 2543.0099999999998
+            "total": 2543.0099999999998,
+            "precision": 0.8169014084507042,
+            "recall": 0.7733333333333333
           }
         },
         {
@@ -410,7 +454,9 @@
             "caught_amount": 5379.37,
             "missed_amount": 2349.89,
             "review_cost": 2360.0,
-            "total": 4709.889999999999
+            "total": 4709.889999999999,
+            "precision": 0.13771186440677965,
+            "recall": 0.8666666666666667
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -420,7 +466,9 @@
             "caught_amount": 5090.990000000001,
             "missed_amount": 2638.27,
             "review_cost": 325.0,
-            "total": 2963.27
+            "total": 2963.27,
+            "precision": 0.8769230769230769,
+            "recall": 0.76
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -430,7 +478,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.2749928663581277,
@@ -440,7 +490,9 @@
             "caught_amount": 5328.25,
             "missed_amount": 2401.0099999999998,
             "review_cost": 355.0,
-            "total": 2756.0099999999998
+            "total": 2756.0099999999998,
+            "precision": 0.8169014084507042,
+            "recall": 0.7733333333333333
           }
         },
         {
@@ -454,7 +506,9 @@
             "caught_amount": 5090.990000000001,
             "missed_amount": 2638.27,
             "review_cost": 1360.0,
-            "total": 3998.27
+            "total": 3998.27,
+            "precision": 0.8382352941176471,
+            "recall": 0.76
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -464,7 +518,9 @@
             "caught_amount": 5090.990000000001,
             "missed_amount": 2638.27,
             "review_cost": 1300.0,
-            "total": 3938.27
+            "total": 3938.27,
+            "precision": 0.8769230769230769,
+            "recall": 0.76
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -474,7 +530,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.2749928663581277,
@@ -484,7 +542,9 @@
             "caught_amount": 5328.25,
             "missed_amount": 2401.0099999999998,
             "review_cost": 1420.0,
-            "total": 3821.0099999999998
+            "total": 3821.0099999999998,
+            "precision": 0.8169014084507042,
+            "recall": 0.7733333333333333
           }
         }
       ],
@@ -518,7 +578,9 @@
               "caught_amount": 5379.37,
               "missed_amount": 2349.89,
               "review_cost": 944.0,
-              "total": 3293.89
+              "total": 3293.89,
+              "precision": 0.13771186440677965,
+              "recall": 0.8666666666666667
             }
           },
           "smoothed": {
@@ -532,7 +594,9 @@
               "caught_amount": 5379.37,
               "missed_amount": 2349.89,
               "review_cost": 1028.0,
-              "total": 3377.89
+              "total": 3377.89,
+              "precision": 0.1264591439688716,
+              "recall": 0.8666666666666667
             }
           },
           "test_cost_at_default_05": 2768.27
@@ -566,7 +630,9 @@
               "caught_amount": 5379.37,
               "missed_amount": 2349.89,
               "review_cost": 2360.0,
-              "total": 4709.889999999999
+              "total": 4709.889999999999,
+              "precision": 0.13771186440677965,
+              "recall": 0.8666666666666667
             }
           },
           "smoothed": {
@@ -580,7 +646,9 @@
               "caught_amount": 5379.37,
               "missed_amount": 2349.89,
               "review_cost": 2495.0,
-              "total": 4844.889999999999
+              "total": 4844.889999999999,
+              "precision": 0.13026052104208416,
+              "recall": 0.8666666666666667
             }
           },
           "test_cost_at_default_05": 2963.27
@@ -614,7 +682,9 @@
               "caught_amount": 5090.990000000001,
               "missed_amount": 2638.27,
               "review_cost": 1360.0,
-              "total": 3998.27
+              "total": 3998.27,
+              "precision": 0.8382352941176471,
+              "recall": 0.76
             }
           },
           "smoothed": {
@@ -628,19 +698,21 @@
               "caught_amount": 5328.25,
               "missed_amount": 2401.0099999999998,
               "review_cost": 1420.0,
-              "total": 3821.0099999999998
+              "total": 3821.0099999999998,
+              "precision": 0.8169014084507042,
+              "recall": 0.7733333333333333
             }
           },
           "test_cost_at_default_05": 3938.27
         }
       ],
       "timing_seconds": {
-        "fit": 5.856,
-        "score_test": 0.0469,
-        "bootstrap": 4.62,
-        "threshold_study": 13.4
+        "fit": 6.865,
+        "score_test": 0.3405,
+        "bootstrap": 4.78,
+        "threshold_study": 14.43
       },
-      "score_rows_per_second": 1213537
+      "score_rows_per_second": 167267
     },
     {
       "model": "xgboost",
@@ -672,7 +744,9 @@
             "caught_amount": 5361.17,
             "missed_amount": 2368.09,
             "review_cost": 406.0,
-            "total": 2774.09
+            "total": 2774.09,
+            "precision": 0.3054187192118227,
+            "recall": 0.8266666666666667
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -682,7 +756,9 @@
             "caught_amount": 5093.210000000001,
             "missed_amount": 2636.0499999999997,
             "review_cost": 184.0,
-            "total": 2820.0499999999997
+            "total": 2820.0499999999997,
+            "precision": 0.6304347826086957,
+            "recall": 0.7733333333333333
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -692,7 +768,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.03716501221060753,
@@ -702,7 +780,9 @@
             "caught_amount": 6010.529999999999,
             "missed_amount": 1718.7300000000002,
             "review_cost": 952.0,
-            "total": 2670.7300000000005
+            "total": 2670.7300000000005,
+            "precision": 0.13655462184873948,
+            "recall": 0.8666666666666667
           }
         },
         {
@@ -716,7 +796,9 @@
             "caught_amount": 5361.17,
             "missed_amount": 2368.09,
             "review_cost": 1015.0,
-            "total": 3383.09
+            "total": 3383.09,
+            "precision": 0.3054187192118227,
+            "recall": 0.8266666666666667
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -726,7 +808,9 @@
             "caught_amount": 5093.210000000001,
             "missed_amount": 2636.0499999999997,
             "review_cost": 460.0,
-            "total": 3096.0499999999997
+            "total": 3096.0499999999997,
+            "precision": 0.6304347826086957,
+            "recall": 0.7733333333333333
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -736,7 +820,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.9094719290733337,
@@ -746,7 +832,9 @@
             "caught_amount": 5090.990000000001,
             "missed_amount": 2638.27,
             "review_cost": 325.0,
-            "total": 2963.27
+            "total": 2963.27,
+            "precision": 0.8769230769230769,
+            "recall": 0.76
           }
         },
         {
@@ -760,7 +848,9 @@
             "caught_amount": 4094.7200000000003,
             "missed_amount": 3634.5400000000004,
             "review_cost": 1240.0,
-            "total": 4874.540000000001
+            "total": 4874.540000000001,
+            "precision": 0.9032258064516129,
+            "recall": 0.7466666666666667
           },
           "test_at_default_05": {
             "threshold": 0.5,
@@ -770,7 +860,9 @@
             "caught_amount": 5093.210000000001,
             "missed_amount": 2636.0499999999997,
             "review_cost": 1840.0,
-            "total": 4476.049999999999
+            "total": 4476.049999999999,
+            "precision": 0.6304347826086957,
+            "recall": 0.7733333333333333
           },
           "test_flag_nothing": {
             "threshold": null,
@@ -780,7 +872,9 @@
             "caught_amount": 0.0,
             "missed_amount": 7729.26,
             "review_cost": 0.0,
-            "total": 7729.26
+            "total": 7729.26,
+            "precision": null,
+            "recall": 0.0
           },
           "test_hindsight_best": {
             "threshold": 0.9094719290733337,
@@ -790,7 +884,9 @@
             "caught_amount": 5090.990000000001,
             "missed_amount": 2638.27,
             "review_cost": 1300.0,
-            "total": 3938.27
+            "total": 3938.27,
+            "precision": 0.8769230769230769,
+            "recall": 0.76
           }
         }
       ],
@@ -824,7 +920,9 @@
               "caught_amount": 5361.17,
               "missed_amount": 2368.09,
               "review_cost": 406.0,
-              "total": 2774.09
+              "total": 2774.09,
+              "precision": 0.3054187192118227,
+              "recall": 0.8266666666666667
             }
           },
           "smoothed": {
@@ -838,7 +936,9 @@
               "caught_amount": 5361.17,
               "missed_amount": 2368.09,
               "review_cost": 454.0,
-              "total": 2822.09
+              "total": 2822.09,
+              "precision": 0.27312775330396477,
+              "recall": 0.8266666666666667
             }
           },
           "test_cost_at_default_05": 2820.0499999999997
@@ -872,7 +972,9 @@
               "caught_amount": 5361.17,
               "missed_amount": 2368.09,
               "review_cost": 1015.0,
-              "total": 3383.09
+              "total": 3383.09,
+              "precision": 0.3054187192118227,
+              "recall": 0.8266666666666667
             }
           },
           "smoothed": {
@@ -886,7 +988,9 @@
               "caught_amount": 5090.990000000001,
               "missed_amount": 2638.27,
               "review_cost": 355.0,
-              "total": 2993.27
+              "total": 2993.27,
+              "precision": 0.8028169014084507,
+              "recall": 0.76
             }
           },
           "test_cost_at_default_05": 3096.0499999999997
@@ -920,7 +1024,9 @@
               "caught_amount": 4094.7200000000003,
               "missed_amount": 3634.5400000000004,
               "review_cost": 1240.0,
-              "total": 4874.540000000001
+              "total": 4874.540000000001,
+              "precision": 0.9032258064516129,
+              "recall": 0.7466666666666667
             }
           },
           "smoothed": {
@@ -934,19 +1040,21 @@
               "caught_amount": 5090.990000000001,
               "missed_amount": 2638.27,
               "review_cost": 1300.0,
-              "total": 3938.27
+              "total": 3938.27,
+              "precision": 0.8769230769230769,
+              "recall": 0.76
             }
           },
           "test_cost_at_default_05": 4476.049999999999
         }
       ],
       "timing_seconds": {
-        "fit": 2.873,
-        "score_test": 0.0108,
-        "bootstrap": 10.1,
-        "threshold_study": 13.92
+        "fit": 2.711,
+        "score_test": 0.0099,
+        "bootstrap": 10.45,
+        "threshold_study": 14.13
       },
-      "score_rows_per_second": 5287274
+      "score_rows_per_second": 5739075
     }
   ],
   "capacity": {
@@ -1064,10 +1172,10 @@
     ]
   },
   "timing_seconds": {
-    "load": 0.169,
+    "load": 0.149,
     "cost_curve_test": 0.0038,
-    "capacity": 0.042,
-    "windows": 18.78
+    "capacity": 0.0609,
+    "windows": 19.12
   },
   "machine": "Darwin arm64, python 3.11.16",
   "windows": [
@@ -1116,7 +1224,9 @@
                 "caught_amount": 8339.989999999998,
                 "missed_amount": 2940.7599999999998,
                 "review_cost": 1202.0,
-                "total": 4142.76
+                "total": 4142.76,
+                "precision": 0.15141430948419302,
+                "recall": 0.7647058823529411
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1126,7 +1236,9 @@
                 "caught_amount": 8339.989999999998,
                 "missed_amount": 2940.7599999999998,
                 "review_cost": 1646.0,
-                "total": 4586.76
+                "total": 4586.76,
+                "precision": 0.11057108140947752,
+                "recall": 0.7647058823529411
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1136,7 +1248,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9990901797650132,
@@ -1146,7 +1260,9 @@
                 "caught_amount": 7739.620000000001,
                 "missed_amount": 3541.1299999999997,
                 "review_cost": 208.0,
-                "total": 3749.1299999999997
+                "total": 3749.1299999999997,
+                "precision": 0.7403846153846154,
+                "recall": 0.6470588235294118
               }
             },
             {
@@ -1160,7 +1276,9 @@
                 "caught_amount": 7747.620000000001,
                 "missed_amount": 3533.1299999999997,
                 "review_cost": 645.0,
-                "total": 4178.129999999999
+                "total": 4178.129999999999,
+                "precision": 0.6589147286821705,
+                "recall": 0.7142857142857143
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1170,7 +1288,9 @@
                 "caught_amount": 8339.989999999998,
                 "missed_amount": 2940.7599999999998,
                 "review_cost": 4115.0,
-                "total": 7055.76
+                "total": 7055.76,
+                "precision": 0.11057108140947752,
+                "recall": 0.7647058823529411
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1180,7 +1300,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9990901797650132,
@@ -1190,7 +1312,9 @@
                 "caught_amount": 7739.620000000001,
                 "missed_amount": 3541.1299999999997,
                 "review_cost": 520.0,
-                "total": 4061.1299999999997
+                "total": 4061.1299999999997,
+                "precision": 0.7403846153846154,
+                "recall": 0.6470588235294118
               }
             },
             {
@@ -1204,7 +1328,9 @@
                 "caught_amount": 7740.620000000001,
                 "missed_amount": 3540.1299999999997,
                 "review_cost": 2300.0,
-                "total": 5840.129999999999
+                "total": 5840.129999999999,
+                "precision": 0.6782608695652174,
+                "recall": 0.6554621848739496
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1214,7 +1340,9 @@
                 "caught_amount": 8339.989999999998,
                 "missed_amount": 2940.7599999999998,
                 "review_cost": 16460.0,
-                "total": 19400.76
+                "total": 19400.76,
+                "precision": 0.11057108140947752,
+                "recall": 0.7647058823529411
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1224,7 +1352,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9990901797650132,
@@ -1234,7 +1364,9 @@
                 "caught_amount": 7739.620000000001,
                 "missed_amount": 3541.1299999999997,
                 "review_cost": 2080.0,
-                "total": 5621.129999999999
+                "total": 5621.129999999999,
+                "precision": 0.7403846153846154,
+                "recall": 0.6470588235294118
               }
             }
           ]
@@ -1254,7 +1386,9 @@
                 "caught_amount": 7867.210000000002,
                 "missed_amount": 3413.54,
                 "review_cost": 250.0,
-                "total": 3663.54
+                "total": 3663.54,
+                "precision": 0.76,
+                "recall": 0.7983193277310925
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1264,7 +1398,9 @@
                 "caught_amount": 7601.990000000001,
                 "missed_amount": 3678.76,
                 "review_cost": 206.0,
-                "total": 3884.76
+                "total": 3884.76,
+                "precision": 0.8737864077669902,
+                "recall": 0.7563025210084033
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1274,7 +1410,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.1026705004660026,
@@ -1284,7 +1422,9 @@
                 "caught_amount": 8445.699999999999,
                 "missed_amount": 2835.0499999999997,
                 "review_cost": 450.0,
-                "total": 3285.0499999999997
+                "total": 3285.0499999999997,
+                "precision": 0.4666666666666667,
+                "recall": 0.8823529411764706
               }
             },
             {
@@ -1298,7 +1438,9 @@
                 "caught_amount": 7867.210000000002,
                 "missed_amount": 3413.54,
                 "review_cost": 625.0,
-                "total": 4038.54
+                "total": 4038.54,
+                "precision": 0.76,
+                "recall": 0.7983193277310925
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1308,7 +1450,9 @@
                 "caught_amount": 7601.990000000001,
                 "missed_amount": 3678.76,
                 "review_cost": 515.0,
-                "total": 4193.76
+                "total": 4193.76,
+                "precision": 0.8737864077669902,
+                "recall": 0.7563025210084033
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1318,7 +1462,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.48785842450464095,
@@ -1328,7 +1474,9 @@
                 "caught_amount": 7864.210000000002,
                 "missed_amount": 3416.5399999999995,
                 "review_cost": 525.0,
-                "total": 3941.5399999999995
+                "total": 3941.5399999999995,
+                "precision": 0.8761904761904762,
+                "recall": 0.773109243697479
               }
             },
             {
@@ -1342,7 +1490,9 @@
                 "caught_amount": 7865.21,
                 "missed_amount": 3415.5399999999995,
                 "review_cost": 2300.0,
-                "total": 5715.539999999999
+                "total": 5715.539999999999,
+                "precision": 0.808695652173913,
+                "recall": 0.7815126050420168
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1352,7 +1502,9 @@
                 "caught_amount": 7601.990000000001,
                 "missed_amount": 3678.76,
                 "review_cost": 2060.0,
-                "total": 5738.76
+                "total": 5738.76,
+                "precision": 0.8737864077669902,
+                "recall": 0.7563025210084033
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1362,7 +1514,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.48785842450464095,
@@ -1372,7 +1526,9 @@
                 "caught_amount": 7864.210000000002,
                 "missed_amount": 3416.5399999999995,
                 "review_cost": 2100.0,
-                "total": 5516.539999999999
+                "total": 5516.539999999999,
+                "precision": 0.8761904761904762,
+                "recall": 0.773109243697479
               }
             }
           ]
@@ -1392,7 +1548,9 @@
                 "caught_amount": 7869.21,
                 "missed_amount": 3411.5400000000004,
                 "review_cost": 310.0,
-                "total": 3721.5400000000004
+                "total": 3721.5400000000004,
+                "precision": 0.6258064516129033,
+                "recall": 0.8151260504201681
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1402,7 +1560,9 @@
                 "caught_amount": 7868.21,
                 "missed_amount": 3412.54,
                 "review_cost": 290.0,
-                "total": 3702.54
+                "total": 3702.54,
+                "precision": 0.6620689655172414,
+                "recall": 0.8067226890756303
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1412,7 +1572,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.004427898675203323,
@@ -1422,7 +1584,9 @@
                 "caught_amount": 9292.309999999998,
                 "missed_amount": 1988.44,
                 "review_cost": 1132.0,
-                "total": 3120.44
+                "total": 3120.44,
+                "precision": 0.19257950530035337,
+                "recall": 0.9159663865546218
               }
             },
             {
@@ -1436,7 +1600,9 @@
                 "caught_amount": 7869.21,
                 "missed_amount": 3411.5400000000004,
                 "review_cost": 775.0,
-                "total": 4186.540000000001
+                "total": 4186.540000000001,
+                "precision": 0.6258064516129033,
+                "recall": 0.8151260504201681
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1446,7 +1612,9 @@
                 "caught_amount": 7868.21,
                 "missed_amount": 3412.54,
                 "review_cost": 725.0,
-                "total": 4137.54
+                "total": 4137.54,
+                "precision": 0.6620689655172414,
+                "recall": 0.8067226890756303
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1456,7 +1624,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.1184810996055603,
@@ -1466,7 +1636,9 @@
                 "caught_amount": 8442.689999999999,
                 "missed_amount": 2838.06,
                 "review_cost": 980.0,
-                "total": 3818.06
+                "total": 3818.06,
+                "precision": 0.5102040816326531,
+                "recall": 0.8403361344537815
               }
             },
             {
@@ -1480,7 +1652,9 @@
                 "caught_amount": 7869.21,
                 "missed_amount": 3411.5400000000004,
                 "review_cost": 3100.0,
-                "total": 6511.540000000001
+                "total": 6511.540000000001,
+                "precision": 0.6258064516129033,
+                "recall": 0.8151260504201681
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1490,7 +1664,9 @@
                 "caught_amount": 7868.21,
                 "missed_amount": 3412.54,
                 "review_cost": 2900.0,
-                "total": 6312.54
+                "total": 6312.54,
+                "precision": 0.6620689655172414,
+                "recall": 0.8067226890756303
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1500,7 +1676,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 11280.749999999998,
                 "review_cost": 0.0,
-                "total": 11280.749999999998
+                "total": 11280.749999999998,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9879779815673828,
@@ -1510,7 +1688,9 @@
                 "caught_amount": 7407.330000000002,
                 "missed_amount": 3873.4199999999996,
                 "review_cost": 1920.0,
-                "total": 5793.42
+                "total": 5793.42,
+                "precision": 0.8958333333333334,
+                "recall": 0.7226890756302521
               }
             }
           ]
@@ -1562,7 +1742,9 @@
                 "caught_amount": 7428.41,
                 "missed_amount": 4802.68,
                 "review_cost": 108.0,
-                "total": 4910.68
+                "total": 4910.68,
+                "precision": 0.7222222222222222,
+                "recall": 0.6842105263157895
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1572,7 +1754,9 @@
                 "caught_amount": 9984.349999999999,
                 "missed_amount": 2246.74,
                 "review_cost": 4224.0,
-                "total": 6470.74
+                "total": 6470.74,
+                "precision": 0.024147727272727272,
+                "recall": 0.8947368421052632
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1582,7 +1766,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.724754242042777,
@@ -1592,7 +1778,9 @@
                 "caught_amount": 9961.88,
                 "missed_amount": 2269.2099999999996,
                 "review_cost": 1952.0,
-                "total": 4221.209999999999
+                "total": 4221.209999999999,
+                "precision": 0.05122950819672131,
+                "recall": 0.8771929824561403
               }
             },
             {
@@ -1606,7 +1794,9 @@
                 "caught_amount": 6878.530000000001,
                 "missed_amount": 5352.5599999999995,
                 "review_cost": 190.0,
-                "total": 5542.5599999999995
+                "total": 5542.5599999999995,
+                "precision": 0.868421052631579,
+                "recall": 0.5789473684210527
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1616,7 +1806,9 @@
                 "caught_amount": 9984.349999999999,
                 "missed_amount": 2246.74,
                 "review_cost": 10560.0,
-                "total": 12806.74
+                "total": 12806.74,
+                "precision": 0.024147727272727272,
+                "recall": 0.8947368421052632
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1626,7 +1818,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9999039074857238,
@@ -1636,7 +1830,9 @@
                 "caught_amount": 7753.999999999999,
                 "missed_amount": 4477.09,
                 "review_cost": 300.0,
-                "total": 4777.09
+                "total": 4777.09,
+                "precision": 0.6833333333333333,
+                "recall": 0.7192982456140351
               }
             },
             {
@@ -1650,7 +1846,9 @@
                 "caught_amount": 6878.530000000001,
                 "missed_amount": 5352.5599999999995,
                 "review_cost": 760.0,
-                "total": 6112.5599999999995
+                "total": 6112.5599999999995,
+                "precision": 0.868421052631579,
+                "recall": 0.5789473684210527
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1660,7 +1858,9 @@
                 "caught_amount": 9984.349999999999,
                 "missed_amount": 2246.74,
                 "review_cost": 42240.0,
-                "total": 44486.74
+                "total": 44486.74,
+                "precision": 0.024147727272727272,
+                "recall": 0.8947368421052632
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1670,7 +1870,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9999039074857238,
@@ -1680,7 +1882,9 @@
                 "caught_amount": 7753.999999999999,
                 "missed_amount": 4477.09,
                 "review_cost": 1200.0,
-                "total": 5677.09
+                "total": 5677.09,
+                "precision": 0.6833333333333333,
+                "recall": 0.7192982456140351
               }
             }
           ]
@@ -1700,7 +1904,9 @@
                 "caught_amount": 7757.0,
                 "missed_amount": 4474.09,
                 "review_cost": 222.0,
-                "total": 4696.09
+                "total": 4696.09,
+                "precision": 0.3963963963963964,
+                "recall": 0.7719298245614035
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1710,7 +1916,9 @@
                 "caught_amount": 7430.639999999999,
                 "missed_amount": 4800.450000000001,
                 "review_cost": 90.0,
-                "total": 4890.450000000001
+                "total": 4890.450000000001,
+                "precision": 0.9111111111111111,
+                "recall": 0.7192982456140351
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1720,7 +1928,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.03976617898926171,
@@ -1730,7 +1940,9 @@
                 "caught_amount": 9685.710000000001,
                 "missed_amount": 2545.3799999999997,
                 "review_cost": 1056.0,
-                "total": 3601.3799999999997
+                "total": 3601.3799999999997,
+                "precision": 0.0928030303030303,
+                "recall": 0.8596491228070176
               }
             },
             {
@@ -1744,7 +1956,9 @@
                 "caught_amount": 7757.0,
                 "missed_amount": 4474.09,
                 "review_cost": 555.0,
-                "total": 5029.09
+                "total": 5029.09,
+                "precision": 0.3963963963963964,
+                "recall": 0.7719298245614035
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1754,7 +1968,9 @@
                 "caught_amount": 7430.639999999999,
                 "missed_amount": 4800.450000000001,
                 "review_cost": 225.0,
-                "total": 5025.450000000001
+                "total": 5025.450000000001,
+                "precision": 0.9111111111111111,
+                "recall": 0.7192982456140351
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1764,7 +1980,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.4622478771437517,
@@ -1774,7 +1992,9 @@
                 "caught_amount": 7755.2300000000005,
                 "missed_amount": 4475.860000000001,
                 "review_cost": 230.0,
-                "total": 4705.860000000001
+                "total": 4705.860000000001,
+                "precision": 0.9130434782608695,
+                "recall": 0.7368421052631579
               }
             },
             {
@@ -1788,7 +2008,9 @@
                 "caught_amount": 7430.64,
                 "missed_amount": 4800.45,
                 "review_cost": 860.0,
-                "total": 5660.45
+                "total": 5660.45,
+                "precision": 0.9302325581395349,
+                "recall": 0.7017543859649122
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1798,7 +2020,9 @@
                 "caught_amount": 7430.639999999999,
                 "missed_amount": 4800.450000000001,
                 "review_cost": 900.0,
-                "total": 5700.450000000001
+                "total": 5700.450000000001,
+                "precision": 0.9111111111111111,
+                "recall": 0.7192982456140351
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1808,7 +2032,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.4622478771437517,
@@ -1818,7 +2044,9 @@
                 "caught_amount": 7755.2300000000005,
                 "missed_amount": 4475.860000000001,
                 "review_cost": 920.0,
-                "total": 5395.860000000001
+                "total": 5395.860000000001,
+                "precision": 0.9130434782608695,
+                "recall": 0.7368421052631579
               }
             }
           ]
@@ -1838,7 +2066,9 @@
                 "caught_amount": 7783.45,
                 "missed_amount": 4447.639999999999,
                 "review_cost": 832.0,
-                "total": 5279.639999999999
+                "total": 5279.639999999999,
+                "precision": 0.11298076923076923,
+                "recall": 0.8245614035087719
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1848,7 +2078,9 @@
                 "caught_amount": 7757.0,
                 "missed_amount": 4474.09,
                 "review_cost": 172.0,
-                "total": 4646.09
+                "total": 4646.09,
+                "precision": 0.5116279069767442,
+                "recall": 0.7719298245614035
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1858,7 +2090,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.953738808631897,
@@ -1868,7 +2102,9 @@
                 "caught_amount": 7756.000000000001,
                 "missed_amount": 4475.09,
                 "review_cost": 102.0,
-                "total": 4577.09
+                "total": 4577.09,
+                "precision": 0.8431372549019608,
+                "recall": 0.7543859649122807
               }
             },
             {
@@ -1882,7 +2118,9 @@
                 "caught_amount": 7783.45,
                 "missed_amount": 4447.639999999999,
                 "review_cost": 2080.0,
-                "total": 6527.639999999999
+                "total": 6527.639999999999,
+                "precision": 0.11298076923076923,
+                "recall": 0.8245614035087719
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1892,7 +2130,9 @@
                 "caught_amount": 7757.0,
                 "missed_amount": 4474.09,
                 "review_cost": 430.0,
-                "total": 4904.09
+                "total": 4904.09,
+                "precision": 0.5116279069767442,
+                "recall": 0.7719298245614035
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1902,7 +2142,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.953738808631897,
@@ -1912,7 +2154,9 @@
                 "caught_amount": 7756.000000000001,
                 "missed_amount": 4475.09,
                 "review_cost": 255.0,
-                "total": 4730.09
+                "total": 4730.09,
+                "precision": 0.8431372549019608,
+                "recall": 0.7543859649122807
               }
             },
             {
@@ -1926,7 +2170,9 @@
                 "caught_amount": 7431.410000000001,
                 "missed_amount": 4799.68,
                 "review_cost": 960.0,
-                "total": 5759.68
+                "total": 5759.68,
+                "precision": 0.875,
+                "recall": 0.7368421052631579
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -1936,7 +2182,9 @@
                 "caught_amount": 7757.0,
                 "missed_amount": 4474.09,
                 "review_cost": 1720.0,
-                "total": 6194.09
+                "total": 6194.09,
+                "precision": 0.5116279069767442,
+                "recall": 0.7719298245614035
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -1946,7 +2194,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 12231.09,
                 "review_cost": 0.0,
-                "total": 12231.09
+                "total": 12231.09,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.953738808631897,
@@ -1956,7 +2206,9 @@
                 "caught_amount": 7756.000000000001,
                 "missed_amount": 4475.09,
                 "review_cost": 1020.0,
-                "total": 5495.09
+                "total": 5495.09,
+                "precision": 0.8431372549019608,
+                "recall": 0.7543859649122807
               }
             }
           ]
@@ -2008,7 +2260,9 @@
                 "caught_amount": 5361.98,
                 "missed_amount": 2367.28,
                 "review_cost": 582.0,
-                "total": 2949.28
+                "total": 2949.28,
+                "precision": 0.21993127147766323,
+                "recall": 0.8533333333333334
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2018,7 +2272,9 @@
                 "caught_amount": 5387.96,
                 "missed_amount": 2341.3,
                 "review_cost": 3036.0,
-                "total": 5377.3
+                "total": 5377.3,
+                "precision": 0.04413702239789196,
+                "recall": 0.8933333333333333
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2028,7 +2284,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9825041916046373,
@@ -2038,7 +2296,9 @@
                 "caught_amount": 5343.78,
                 "missed_amount": 2385.48,
                 "review_cost": 250.0,
-                "total": 2635.48
+                "total": 2635.48,
+                "precision": 0.488,
+                "recall": 0.8133333333333334
               }
             },
             {
@@ -2052,7 +2312,9 @@
                 "caught_amount": 4392.58,
                 "missed_amount": 3336.6800000000003,
                 "review_cost": 265.0,
-                "total": 3601.6800000000003
+                "total": 3601.6800000000003,
+                "precision": 0.9433962264150944,
+                "recall": 0.6666666666666666
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2062,7 +2324,9 @@
                 "caught_amount": 5387.96,
                 "missed_amount": 2341.3,
                 "review_cost": 7590.0,
-                "total": 9931.3
+                "total": 9931.3,
+                "precision": 0.04413702239789196,
+                "recall": 0.8933333333333333
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2072,7 +2336,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9998963679301491,
@@ -2082,7 +2348,9 @@
                 "caught_amount": 5089.2300000000005,
                 "missed_amount": 2640.03,
                 "review_cost": 365.0,
-                "total": 3005.03
+                "total": 3005.03,
+                "precision": 0.7534246575342466,
+                "recall": 0.7333333333333333
               }
             },
             {
@@ -2096,7 +2364,9 @@
                 "caught_amount": 4383.29,
                 "missed_amount": 3345.9700000000003,
                 "review_cost": 1000.0,
-                "total": 4345.97
+                "total": 4345.97,
+                "precision": 0.98,
+                "recall": 0.6533333333333333
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2106,7 +2376,9 @@
                 "caught_amount": 5387.96,
                 "missed_amount": 2341.3,
                 "review_cost": 30360.0,
-                "total": 32701.3
+                "total": 32701.3,
+                "precision": 0.04413702239789196,
+                "recall": 0.8933333333333333
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2116,7 +2388,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9998963679301491,
@@ -2126,7 +2400,9 @@
                 "caught_amount": 5089.2300000000005,
                 "missed_amount": 2640.03,
                 "review_cost": 1460.0,
-                "total": 4100.030000000001
+                "total": 4100.030000000001,
+                "precision": 0.7534246575342466,
+                "recall": 0.7333333333333333
               }
             }
           ]
@@ -2146,7 +2422,9 @@
                 "caught_amount": 5379.37,
                 "missed_amount": 2349.89,
                 "review_cost": 944.0,
-                "total": 3293.89
+                "total": 3293.89,
+                "precision": 0.13771186440677965,
+                "recall": 0.8666666666666667
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2156,7 +2434,9 @@
                 "caught_amount": 5090.990000000001,
                 "missed_amount": 2638.27,
                 "review_cost": 130.0,
-                "total": 2768.27
+                "total": 2768.27,
+                "precision": 0.8769230769230769,
+                "recall": 0.76
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2166,7 +2446,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.2749928663581277,
@@ -2176,7 +2458,9 @@
                 "caught_amount": 5328.25,
                 "missed_amount": 2401.0099999999998,
                 "review_cost": 142.0,
-                "total": 2543.0099999999998
+                "total": 2543.0099999999998,
+                "precision": 0.8169014084507042,
+                "recall": 0.7733333333333333
               }
             },
             {
@@ -2190,7 +2474,9 @@
                 "caught_amount": 5379.37,
                 "missed_amount": 2349.89,
                 "review_cost": 2360.0,
-                "total": 4709.889999999999
+                "total": 4709.889999999999,
+                "precision": 0.13771186440677965,
+                "recall": 0.8666666666666667
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2200,7 +2486,9 @@
                 "caught_amount": 5090.990000000001,
                 "missed_amount": 2638.27,
                 "review_cost": 325.0,
-                "total": 2963.27
+                "total": 2963.27,
+                "precision": 0.8769230769230769,
+                "recall": 0.76
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2210,7 +2498,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.2749928663581277,
@@ -2220,7 +2510,9 @@
                 "caught_amount": 5328.25,
                 "missed_amount": 2401.0099999999998,
                 "review_cost": 355.0,
-                "total": 2756.0099999999998
+                "total": 2756.0099999999998,
+                "precision": 0.8169014084507042,
+                "recall": 0.7733333333333333
               }
             },
             {
@@ -2234,7 +2526,9 @@
                 "caught_amount": 5090.990000000001,
                 "missed_amount": 2638.27,
                 "review_cost": 1360.0,
-                "total": 3998.27
+                "total": 3998.27,
+                "precision": 0.8382352941176471,
+                "recall": 0.76
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2244,7 +2538,9 @@
                 "caught_amount": 5090.990000000001,
                 "missed_amount": 2638.27,
                 "review_cost": 1300.0,
-                "total": 3938.27
+                "total": 3938.27,
+                "precision": 0.8769230769230769,
+                "recall": 0.76
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2254,7 +2550,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.2749928663581277,
@@ -2264,7 +2562,9 @@
                 "caught_amount": 5328.25,
                 "missed_amount": 2401.0099999999998,
                 "review_cost": 1420.0,
-                "total": 3821.0099999999998
+                "total": 3821.0099999999998,
+                "precision": 0.8169014084507042,
+                "recall": 0.7733333333333333
               }
             }
           ]
@@ -2284,7 +2584,9 @@
                 "caught_amount": 5361.17,
                 "missed_amount": 2368.09,
                 "review_cost": 406.0,
-                "total": 2774.09
+                "total": 2774.09,
+                "precision": 0.3054187192118227,
+                "recall": 0.8266666666666667
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2294,7 +2596,9 @@
                 "caught_amount": 5093.210000000001,
                 "missed_amount": 2636.0499999999997,
                 "review_cost": 184.0,
-                "total": 2820.0499999999997
+                "total": 2820.0499999999997,
+                "precision": 0.6304347826086957,
+                "recall": 0.7733333333333333
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2304,7 +2608,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.03716501221060753,
@@ -2314,7 +2620,9 @@
                 "caught_amount": 6010.529999999999,
                 "missed_amount": 1718.7300000000002,
                 "review_cost": 952.0,
-                "total": 2670.7300000000005
+                "total": 2670.7300000000005,
+                "precision": 0.13655462184873948,
+                "recall": 0.8666666666666667
               }
             },
             {
@@ -2328,7 +2636,9 @@
                 "caught_amount": 5361.17,
                 "missed_amount": 2368.09,
                 "review_cost": 1015.0,
-                "total": 3383.09
+                "total": 3383.09,
+                "precision": 0.3054187192118227,
+                "recall": 0.8266666666666667
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2338,7 +2648,9 @@
                 "caught_amount": 5093.210000000001,
                 "missed_amount": 2636.0499999999997,
                 "review_cost": 460.0,
-                "total": 3096.0499999999997
+                "total": 3096.0499999999997,
+                "precision": 0.6304347826086957,
+                "recall": 0.7733333333333333
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2348,7 +2660,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9094719290733337,
@@ -2358,7 +2672,9 @@
                 "caught_amount": 5090.990000000001,
                 "missed_amount": 2638.27,
                 "review_cost": 325.0,
-                "total": 2963.27
+                "total": 2963.27,
+                "precision": 0.8769230769230769,
+                "recall": 0.76
               }
             },
             {
@@ -2372,7 +2688,9 @@
                 "caught_amount": 4094.7200000000003,
                 "missed_amount": 3634.5400000000004,
                 "review_cost": 1240.0,
-                "total": 4874.540000000001
+                "total": 4874.540000000001,
+                "precision": 0.9032258064516129,
+                "recall": 0.7466666666666667
               },
               "test_at_default_05": {
                 "threshold": 0.5,
@@ -2382,7 +2700,9 @@
                 "caught_amount": 5093.210000000001,
                 "missed_amount": 2636.0499999999997,
                 "review_cost": 1840.0,
-                "total": 4476.049999999999
+                "total": 4476.049999999999,
+                "precision": 0.6304347826086957,
+                "recall": 0.7733333333333333
               },
               "test_flag_nothing": {
                 "threshold": null,
@@ -2392,7 +2712,9 @@
                 "caught_amount": 0.0,
                 "missed_amount": 7729.26,
                 "review_cost": 0.0,
-                "total": 7729.26
+                "total": 7729.26,
+                "precision": null,
+                "recall": 0.0
               },
               "test_hindsight_best": {
                 "threshold": 0.9094719290733337,
@@ -2402,7 +2724,9 @@
                 "caught_amount": 5090.990000000001,
                 "missed_amount": 2638.27,
                 "review_cost": 1300.0,
-                "total": 3938.27
+                "total": 3938.27,
+                "precision": 0.8769230769230769,
+                "recall": 0.76
               }
             }
           ]

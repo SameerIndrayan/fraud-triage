@@ -16,6 +16,8 @@ def test_fee_report_by_hand():
     assert r["val_threshold"] == 0.9
     t = r["test_at_val_threshold"]
     assert (t["alerts"], t["missed_amount"], t["total"]) == (2, 50, 70)
+    assert (t["precision"], t["recall"]) == (0.5, 0.5)  # 1 fraud in 2 alerts, 1 of 2 frauds
+    assert r["test_flag_nothing"]["precision"] is None and r["test_flag_nothing"]["recall"] == 0.0
     assert r["test_flag_nothing"]["total"] == 130
     assert r["test_flag_nothing"]["threshold"] is None
     assert r["test_at_default_05"]["alerts"] == 2

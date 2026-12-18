@@ -22,6 +22,8 @@ XGB_FULL = REPORTS / "xgboost_full.json"  # the seed 0 full data fit behind the 
 def _breakdown(c: cost.CostBreakdown) -> dict:
     out = asdict(c)
     out["total"] = c.total
+    out["precision"] = c.precision  # none when nothing is flagged
+    out["recall"] = c.recall
     if np.isinf(out["threshold"]):
         out["threshold"] = None  # json has no infinity, None means flag nothing
     return out
