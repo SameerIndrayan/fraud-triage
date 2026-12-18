@@ -46,7 +46,7 @@ def test_parsers_on_a_hand_written_changelog():
 
 def test_package_version_has_a_dated_heading():
     pyproject = tomllib.loads((data.REPO_ROOT / "pyproject.toml").read_text())["project"]["version"]
-    assert pyproject == fraud_triage.__version__ == "0.1.0"
+    assert pyproject == fraud_triage.__version__  # test_version.py has the release checks
     found = dict(headings(CHANGELOG.read_text()))
     assert fraud_triage.__version__ in found
     dt.date.fromisoformat(found[fraud_triage.__version__])  # a real date not a placeholder
