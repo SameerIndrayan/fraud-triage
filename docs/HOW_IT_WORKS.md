@@ -2,6 +2,8 @@
 
 This walks through the project the way you would explain it in a data science class. Numbers quoted here come from `python -m fraud_triage.bench --data full --windows 3 --save --readme`, one run that writes `reports/benchmark.json` and the README Results tables together. A test (`tests/test_readme_results.py`) rebuilds the README tables from the json and fails if a single number differs, so nobody can edit a result by hand without it being caught.
 
+To see the core steps on a table you can check with a pencil first (split by time, pick the cut-off on validation, judge it on test, average precision), read [WORKED_EXAMPLE.md](WORKED_EXAMPLE.md).
+
 ## 1. The data
 
 284,807 card transactions over two days, 492 of them fraud. That is 0.17 percent. The columns are `Time` (seconds since the first transaction), `Amount`, the label `Class`, and 28 columns `V1` to `V28` that the bank produced with PCA so the original features stay secret. See [DATA.md](DATA.md).
