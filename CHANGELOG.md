@@ -8,6 +8,10 @@ All notable changes to this project are listed here, newest first. The format fo
 
 - Release v1.0.0 ([#42]).
 
+### Fixed
+
+- Fraud labels given as the strings `'0'` and `'1'` (how the raw OpenML parquet stores `Class`) were all read as fraud by `cost` and `capacity`, because `bool('0')` is true: on the 8 row capacity toy table that reported 8 frauds and $2,250 of fraud instead of 4 and $440. Both modules now read labels through `cost.labels`, which converts `'0'`/`'1'`, bools and floats and raises on anything other than 0 or 1 (2, -1, nan, words)
+
 ## [1.0.0] - 2026-12-18
 
 The design in docs/DESIGN.md is complete. Three class weighted models (logistic regression, random forest, XGBoost) are trained on one time split of the 284,807 ULB transactions and judged with precision-recall measures and stratified bootstrap intervals: on the 56,962 row test part (75 frauds) average precision is 0.7451, 0.8062 and 0.7882 against a no-skill line of 0.0013, with overlapping 95 percent intervals. The alert threshold is picked on validation from money (missed fraud amounts plus a review fee per alert), its stability is measured by resampling, and three rolling time windows repeat the test on later periods. A daily budget view compares the model ranking with reviewing the largest amounts (at 100 a day XGBoost catches 5,093.21 of 7,729.26 test fraud dollars, the amount rule nothing), and SHAP explains the XGBoost score globally and for each alert. The Streamlit page brings these together and loads a saved fit instead of training on start. Every README number comes from `reports/benchmark.json`, rerun for this release on the full data.
