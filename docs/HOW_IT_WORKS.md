@@ -466,3 +466,18 @@ GitHub Actions gives each step a file whose path is in the environment variable 
 Two things make the CI tables differ from the README. XGBoost's seeded row and column sampling gives a different fit on Linux than on macOS (section 15), so at least its rows move. The timings come from a 4-core runner instead of a 28-core one.
 
 Two caches keep CI from repeating downloads: `actions/setup-python` keeps pip's wheels, keyed on `requirements.txt` and `pyproject.toml`, and `actions/cache` keeps `data/raw/` (the 70 MB parquet file); `scripts/fetch_data.py` skips the download when the file is already there.
+
+## 20. The changelog and its test
+
+`CHANGELOG.md` follows the Keep a Changelog layout: an `## [Unreleased]` section at the top for merged pull requests that are not in a release yet, then one `## [x.y.z] - date` heading per release, newest first. Inside each, bullets are grouped under `### Added`, `### Changed` and `### Fixed`. The foundation is `0.1.0` (2026-12-17), the version in `pyproject.toml` and `fraud_triage.__version__`; it went straight to `main`, so its bullets have no pull request numbers. Every later bullet ends with the pull request it came from, for example `([#29])`, and the bottom of the file turns each `[#N]` into a link to that pull request.
+
+`tests/test_changelog.py` checks that:
+
+- the package version has a heading with a real date, and `pyproject.toml` agrees with `__version__`
+- `Unreleased` comes first, and release headings run newest first by both date and version number
+- no bullet sits above the first heading
+- every `[#N]` used and every heading has a link at the bottom
+- every `Merge pull request #N` in `git log` has a bullet; this one is skipped on CI because the checkout there has only the latest commit, so it runs on a full local clone
+
+The two small parsers in the test are first run on a hand-written changelog, so a broken parser cannot make the real checks pass by finding nothing.
+
