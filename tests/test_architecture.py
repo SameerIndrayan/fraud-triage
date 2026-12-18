@@ -98,7 +98,7 @@ def test_package_has_the_modules_the_issue_names():
     mods = package_modules()
     for m in ["capacity", "explain", "plots", "artifact"]:
         assert m in mods
-    assert len(mods) == 12  # 11 modules plus __init__
+    assert len(mods) == 13  # 12 modules plus __init__
 
 
 @pytest.mark.parametrize("stem", package_modules())

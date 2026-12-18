@@ -25,6 +25,7 @@ ml-model-service; UI: single-page-visualization; stack: Python 3.11, pandas, sci
 - artifact.py: saves and loads reports/app_<data>/ (model, scored parts, SHA-256 of the data) so the page skips training when the key matches
 - plots.py: precision-recall curves and the cost against alerts chart, shared by the page and the README figures
 - bench.py: the full benchmark behind reports/benchmark.json and the README Results tables
+- tables.py: the markdown tables of a benchmark dict (terminal, CI summary, README block), split out of bench.py so running and formatting are apart
 - the README Architecture section draws every module with one arrow per import plus the page's load sequence, and tests/test_architecture.py checks both against the code
 - app.py: Streamlit page with a cost-per-review slider, threshold curve, PR curve, alert queue and SHAP chart for the selected case
 - docs/HOW_IT_WORKS.md and a short precision and recall write-up with the real measured numbers

@@ -56,7 +56,8 @@ flowchart TB
         artifact[artifact.py<br/>save and load the page's parts,<br/>checksum key]
         plots[plots.py<br/>PR curves, cost vs alerts]
         explain[explain.py<br/>SHAP ranking, per case waterfall]
-        bench[bench.py<br/>benchmark, README tables]
+        tables[tables.py<br/>markdown tables from<br/>a benchmark dict]
+        bench[bench.py<br/>benchmark run, README block,<br/>CI summary]
     end
     app[app/app.py<br/>Streamlit page]
 
@@ -94,6 +95,7 @@ flowchart TB
     plots --> explain
     plots --> app
     explain --> app
+    tables --> bench
     artifact -.-> pipeline
     pipeline -.-> plots
 
@@ -122,7 +124,8 @@ flowchart TB
 | `src/fraud_triage/artifact.py` | saves what the page needs to `reports/app_<data>/` (XGBoost json, scored validation and test parquet, test scores of all three models, `meta.json` with a SHA-256 of the data); `load_or_build` loads it when the checksum and the rest of the key match and trains otherwise |
 | `src/fraud_triage/plots.py` | precision-recall curves of all models with the no-skill line; cost against alerts (log x, cut-off on the top axis, y clipped to the useful region) with the 0.5 cut-off, the validation choice and the hindsight best marked (`cost_marks`); used by the app and for `docs/img/pr_curves.png` and `docs/img/cost_curve.png` |
 | `src/fraud_triage/explain.py` | SHAP values of the XGBoost model (`shap.TreeExplainer`), mean absolute SHAP ranking of all 29 features, summary figure `docs/img/shap_summary.png` and `reports/shap_global_full.json`; per case top features and waterfall figure `docs/img/shap_case.png` |
-| `src/fraud_triage/bench.py` | benchmark: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), fraud dollars caught at 50, 100 and 200 alerts a day, timings |
+| `src/fraud_triage/tables.py` | turns a benchmark dict into markdown: the full tables the bench prints and posts to the CI summary (`to_markdown`) and the README Results block (`readme_results`); both share the same metric and cost row builders and import nothing from the package |
+| `src/fraud_triage/bench.py` | benchmark run: test metrics with intervals, costs at three fees, threshold stability, per window results (`--windows N`), fraud dollars caught at 50, 100 and 200 alerts a day, timings; writes `reports/benchmark.json`, the README block and the CI summary through `tables.py` |
 | `app/app.py` | Streamlit page: fee slider, headline costs, daily alert budget slider with fraud dollars caught per rule, cost curve, PR curves, alert queue with the SHAP waterfall of the picked alert |
 
 ### What happens when the page loads
