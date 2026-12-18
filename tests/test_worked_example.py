@@ -141,3 +141,8 @@ def test_fee_20_tie_keeps_the_higher_cut_off(text, split):
     on_test = cost_at(*parts(split.test), best.threshold, 20)
     assert (on_test.alerts, on_test.total) == (0, 325)  # no test score reaches 0.92
 
+
+
+def test_readme_and_how_it_works_link_the_worked_example():
+    assert "(docs/WORKED_EXAMPLE.md)" in (REPO_ROOT / "README.md").read_text()
+    assert "(WORKED_EXAMPLE.md)" in (REPO_ROOT / "docs" / "HOW_IT_WORKS.md").read_text()  # same folder so no docs/ prefix
