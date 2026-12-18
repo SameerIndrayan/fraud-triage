@@ -10,7 +10,7 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ### Changed
 
-- The markdown tables moved from `bench.py` to a new `tables.py` that only formats a benchmark dict and imports nothing from the package; `bench.py` keeps the run, the README block and the CI summary (132 lines instead of 386). `bench.to_markdown` and `bench.readme_results` still work since `bench` imports them, but `LABELS`, `window_tables` and `capacity_table` are now only in `tables`. The printed tables, the CI summary and the README block are unchanged character for character
+- The markdown tables moved from `bench.py` to a new `tables.py` that only formats a benchmark dict and imports nothing from the package; `bench.py` keeps the run, the README block and the CI summary (132 lines instead of 386). `bench.to_markdown` and `bench.readme_results` still work since `bench` imports them, but `LABELS`, `window_tables` and `capacity_table` are now only in `tables`. The printed tables, the CI summary and the README block are unchanged character for character ([#47])
 
 ### Fixed
 
@@ -93,3 +93,4 @@ The foundation, committed straight to `main` before the first pull request.
 [#41]: https://github.com/SameerIndrayan/fraud-triage/pull/41
 [#42]: https://github.com/SameerIndrayan/fraud-triage/pull/42
 [#46]: https://github.com/SameerIndrayan/fraud-triage/pull/46
+[#47]: https://github.com/SameerIndrayan/fraud-triage/pull/47
