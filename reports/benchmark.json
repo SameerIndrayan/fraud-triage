@@ -365,12 +365,12 @@
         }
       ],
       "timing_seconds": {
-        "fit": 0.272,
-        "score_test": 0.0025,
-        "bootstrap": 10.46,
-        "threshold_study": 14.53
+        "fit": 0.347,
+        "score_test": 0.0035,
+        "bootstrap": 10.09,
+        "threshold_study": 13.76
       },
-      "score_rows_per_second": 23012235
+      "score_rows_per_second": 16219825
     },
     {
       "model": "random_forest",
@@ -707,12 +707,12 @@
         }
       ],
       "timing_seconds": {
-        "fit": 6.865,
-        "score_test": 0.3405,
-        "bootstrap": 4.78,
-        "threshold_study": 14.43
+        "fit": 6.103,
+        "score_test": 0.3096,
+        "bootstrap": 4.55,
+        "threshold_study": 13.05
       },
-      "score_rows_per_second": 167267
+      "score_rows_per_second": 184005
     },
     {
       "model": "xgboost",
@@ -1049,12 +1049,12 @@
         }
       ],
       "timing_seconds": {
-        "fit": 2.711,
-        "score_test": 0.0099,
-        "bootstrap": 10.45,
-        "threshold_study": 14.13
+        "fit": 0.642,
+        "score_test": 0.0086,
+        "bootstrap": 10.09,
+        "threshold_study": 13.78
       },
-      "score_rows_per_second": 5739075
+      "score_rows_per_second": 6606907
     }
   ],
   "capacity": {
@@ -1172,10 +1172,10 @@
     ]
   },
   "timing_seconds": {
-    "load": 0.149,
-    "cost_curve_test": 0.0038,
-    "capacity": 0.0609,
-    "windows": 19.12
+    "load": 0.259,
+    "cost_curve_test": 0.0035,
+    "capacity": 0.0593,
+    "windows": 14.61
   },
   "machine": "Darwin arm64, python 3.11.16",
   "windows": [

@@ -252,7 +252,7 @@ Rolling windows: the timeline is cut into 5 blocks of about equal row count. Win
 | 3 | 5 | 7729.26 | 3601.68 | 9931.30 | 4709.89 | 2963.27 | 3383.09 | 3096.05 |
 | 3 | 20 | 7729.26 | 4345.97 | 32701.30 | 3998.27 | 3938.27 | 4874.54 | 4476.05 |
 
-Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.27 s, random forest 6.87 s, XGBoost 2.71 s. Scoring the 56,962 test rows took 0.0025 s, 0.3405 s, 0.0099 s. The 1,000 bootstrap resamples took 10.5 s, 4.8 s, 10.4 s; the threshold study at three fees took 14.5 s, 14.4 s, 14.1 s. The rolling windows took 19.1 s for all models.
+Timings from the same run (Darwin arm64, python 3.11.16), fitting on the 170,882 training rows: logistic regression 0.35 s, random forest 6.10 s, XGBoost 0.64 s. Scoring the 56,962 test rows took 0.0035 s, 0.3096 s, 0.0086 s. The 1,000 bootstrap resamples took 10.1 s, 4.5 s, 10.1 s; the threshold study at three fees took 13.8 s, 13.1 s, 13.8 s. The rolling windows took 14.6 s for all models.
 <!-- bench results end -->
 
 The accuracy and cost numbers are the same on every run (fixed seed 0); timings vary from run to run.
