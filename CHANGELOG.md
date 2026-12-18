@@ -10,7 +10,7 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ### Fixed
 
-- Fraud labels given as the strings `'0'` and `'1'` (how the raw OpenML parquet stores `Class`) were all read as fraud by `cost` and `capacity`, because `bool('0')` is true: on the 8 row capacity toy table that reported 8 frauds and $2,250 of fraud instead of 4 and $440. Both modules now read labels through `cost.labels`, which converts `'0'`/`'1'`, bools and floats and raises on anything other than 0 or 1 (2, -1, nan, words)
+- Fraud labels given as the strings `'0'` and `'1'` (how the raw OpenML parquet stores `Class`) were all read as fraud by `cost` and `capacity`, because `bool('0')` is true: on the 8 row capacity toy table that reported 8 frauds and $2,250 of fraud instead of 4 and $440. Both modules now read labels through `cost.labels`, which converts `'0'`/`'1'`, bools and floats and raises on anything other than 0 or 1 (2, -1, nan, words) ([#46])
 
 ## [1.0.0] - 2026-12-18
 
@@ -88,3 +88,4 @@ The foundation, committed straight to `main` before the first pull request.
 [#40]: https://github.com/SameerIndrayan/fraud-triage/pull/40
 [#41]: https://github.com/SameerIndrayan/fraud-triage/pull/41
 [#42]: https://github.com/SameerIndrayan/fraud-triage/pull/42
+[#46]: https://github.com/SameerIndrayan/fraud-triage/pull/46
