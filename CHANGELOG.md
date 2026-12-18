@@ -19,6 +19,7 @@ All notable changes to this project are listed here, newest first. The format fo
 - The Streamlit page now has a reviews-per-day slider in the sidebar and shows the test fraud dollars caught by the XGBoost ranking and by reviewing the largest amounts at that budget (`capacity.compare`), next to the test part's total fraud amount; at 100 a day on the full data that is $5,093.21 against $0.00 of $7,729.26 ([#33])
 - Added `docs/PRECISION_RECALL.md`, a short precision and recall write-up with a worked XGBoost example from the test part; every cost row in `reports/benchmark.json` now also stores the `precision` and `recall` of its alerts, and a test checks that each number in the write-up is in that file ([#36])
 - The README now shows the CI status badge, and each CI run posts the full data benchmark tables to its job summary page: `python -m fraud_triage.bench --summary [PATH]` appends the printed tables to PATH, or to `$GITHUB_STEP_SUMMARY` when no path is given, and stops before running if neither is there ([#39])
+- The README now ends with What I learned (imbalanced evaluation, cost-based thresholds, the limits of SHAP on PCA features, each tied to a benchmark number) and Next steps (calibration, chargeback costs, drift checks); a test checks that every number in both sections is in `reports/benchmark.json` and that the required headings are there in order
 
 ### Changed
 

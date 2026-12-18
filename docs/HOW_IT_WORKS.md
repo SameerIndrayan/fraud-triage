@@ -481,3 +481,15 @@ Two caches keep CI from repeating downloads: `actions/setup-python` keeps pip's 
 
 The two small parsers in the test are first run on a hand-written changelog, so a broken parser cannot make the real checks pass by finding nothing.
 
+
+## 21. The What I learned and Next steps sections
+
+The README ends with two short sections. What I learned states four lessons, each tied to a number from the full data run: overlapping bootstrap intervals mean the forest is not shown to beat XGBoost; the cheapest validation threshold moves a lot with only 57 validation frauds, so the cost rule mostly fixes a badly placed 0.5 cut-off (logistic regression) rather than improving a good one; a fixed review budget depends on the ranking, not the cut-off; and SHAP on `V1` to `V28` describes the model, not a business reason. Next steps names three pieces of work (calibration, chargeback costs, drift checks) and the measured result that motivates each.
+
+### Why calibration is first
+
+Class weighting tells the model that a fraud counts several hundred times more than a legit row, so its scores are pushed up: they still rank well but are not probabilities. That is why logistic regression's 0.5 cut-off flags so many rows. If the scores were calibrated (isotonic or Platt scaling fitted on validation), the cost rule would no longer need one global cut-off: flag a transaction when p times its amount is more than the review fee. Hand example: a fee of 5, a transaction of 40 with p = 0.2 has an expected loss of 0.2 x 40 = 8 > 5, so flag it; a transaction of 10 with p = 0.3 gives 3 < 5, so let it through even though its score is higher.
+
+### How the test keeps the numbers honest
+
+`tests/test_readme_reflection.py` cuts each section out of the README (from its `## ` heading to the next one), drops link targets so an anchor like `#14-...` is not read as a quoted number, and runs the same checker as the precision and recall note: every number must be a value in `reports/benchmark.json` rounded to the shown places, or that value times 100 when it is followed by "percent". The test also checks that the required headings (Problem, Approach, Architecture, Results, How to run, Limitations, What I learned, Next steps) are all there in that order, and re-checks the claims behind the lessons straight from the json (the XGBoost choice wins at a fee of 2 and loses at 5, the two intervals overlap, the amount rule catches no fraud at 50, 100 or 200 a day).
