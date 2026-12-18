@@ -76,3 +76,45 @@ def test_capacity_table_hand_checked():
     two = dict(c, rows_by_day={"0": 4, "1": 1200})
     assert tables._span(two) == "covers 2 days (day 0: 4 rows, day 1: 1,200 rows), so each budget is spent once per day"
     assert tables.capacity_table({}) == []
+
+
+def test_metric_cells_hand_checked(tiny):
+    r = tiny["models"][0]  # logistic, ap 0.70004
+    assert tables.metric_cells(r) == ["0.7000", "0.610 to 0.889", "0.0013", "0.7500", "0.500 to 1.000", "0.5000"]
+    assert tables.metric_cells(tiny["models"][1])[0] == "0.8124"  # 0.81236 rounds up
+
+
+def test_cost_cells_hand_checked(tiny):
+    c = tiny["models"][0]["costs"][0]  # fee 2, 10 alerts catch 3 of 4 frauds for 400
+    assert tables.cost_cells(c, 4) == ["0.1235", 10, "3/4", "400.00", "600.25", "1234.50", "6.00 (0.9000)"]
+    nothing = dict(c, val_threshold=None)  # validation said flag nothing
+    assert tables.cost_cells(nothing, 4)[0] == "flag nothing"
+
+
+def test_row_and_rule():
+    assert tables._row(["a", 1, 2.5]) == "| a | 1 | 2.5 |"
+    assert tables._rule(3) == "|---|---|---|"
+    assert tables.readme_label("xgboost") == "XGBoost"
+    assert tables.readme_label("new_model") == "new_model"  # no label yet, name shown as is
+
+
+def test_terminal_and_readme_cost_rows_are_the_same_cells(tiny):
+    tiny.update(source="extract", rows=20000, timing_seconds={"load": 0.25, "cost_curve_test": 0.01})
+    md = tables.to_markdown(tiny).splitlines()
+    readme = tables.readme_results(tiny, cost_model="xgboost").splitlines()
+    md_row = next(ln for ln in md if ln.startswith("| xgboost | 2 |"))
+    readme_row = next(ln for ln in readme if ln.startswith("| 2 | 0.1235"))
+    assert md_row == "| xgboost " + readme_row  # same cells after the model column
+    md_metric = next(ln for ln in md if ln.startswith("| logistic | 0.7000"))
+    readme_metric = next(ln for ln in readme if ln.startswith("| logistic regression | 0.7000"))
+    assert md_metric.startswith(readme_metric.replace("| logistic regression ", "| logistic "))  # terminal adds timings
+    assert md_metric.endswith("| 1.5 | 0.0123 |")
+
+
+def test_tables_imports_nothing_from_the_package():
+    import ast
+    import inspect
+    tree = ast.parse(inspect.getsource(tables))
+    mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    mods |= {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    assert mods == {"__future__"}  # pure formatting, works on a saved json without numpy or the models
